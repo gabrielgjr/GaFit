@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GaFit v14 — Peso, Dieta, Treino e Hidratação</title>
+  <style>
+    /* =====================================================================
+       GaFit v14 — Design System Claro / Estilo App Android Nativo
+       100% Offline, Autocontido, Esmeralda (#10b981) + Azul Água (#0ea5e9)
+       ===================================================================== */
+    :root {
+      --bg-outer: #e2e8f0;
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --sky: #0ea5e9;
+      --sky-dark: #0284c7;
+      --sky-soft: rgba(14, 165, 233, 0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.12);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --radius-xl: 20px;
+      --radius-lg: 15px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app-frame {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100vh;
+      height: 100dvh;
+      background-color: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 500px) {
+      .app-frame {
+        height: min(890px, 95vh);
+        border-radius: 30px;
+        border: 4px solid #ffffff;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
+      }
+    }
+
+    .hidden { display: none !important; }
+
+    .scroll-area {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-120%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .fade-up { animation: fadeUp 0.2s ease-out forwards; }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    #toastContainer {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 250;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      background: #ffffff;
+      border: 1.5px solid var(--emerald);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      animation: toastIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .toast.sky { border-color: var(--sky); }
+    .toast.amber { border-color: var(--amber); }
+    .toast-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .toast.sky .toast-icon { background: var(--sky-soft); color: var(--sky-dark); }
+    .toast.amber .toast-icon { background: var(--amber-soft); color: #b45309; }
+    .toast-content { flex: 1; min-width: 0; }
+    .toast-title { font-size: 13px; font-weight: 800; color: var(--text-main); }
+    .toast-body { font-size: 12px; color: var(--text-sub); margin-top: 2px; line-height: 1.35; }
+    .toast-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Modais */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 300;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      backdrop-filter: blur(2px);
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border: 1.5px solid var(--emerald);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 56px rgba(15, 23, 42, 0.25);
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .modal-card.sky { border-color: var(--sky); }
+    .modal-card.rose { border-color: var(--rose); }
+    .modal-emoji { font-size: 42px; text-align: center; line-height: 1; margin-bottom: 10px; }
+    .modal-title { font-size: 19px; font-weight: 800; color: var(--text-main); text-align: center; }
+    .modal-text { font-size: 13px; color: var(--text-sub); margin-top: 8px; line-height: 1.45; text-align: center; }
+    .share-preview {
+      margin-top: 12px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--text-main);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .modal-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+
+    /* Botões */
+    .btn {
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 15px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--emerald);
+      color: #ffffff;
+      width: 100%;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+    .btn-primary:hover { background: var(--emerald-dark); }
+    .btn-secondary {
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-sky {
+      background: var(--sky-soft);
+      color: var(--sky-dark);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .btn-emerald-soft {
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .btn-amber-soft {
+      background: var(--amber-soft);
+      color: #b45309;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      font-size: 13px;
+      padding: 11px 14px;
+      width: 100%;
+    }
+    .btn-share {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #ffffff;
+      width: 100%;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.22);
+    }
+    .btn-whatsapp {
+      background: #16a34a;
+      color: #ffffff;
+      width: 100%;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .btn-redo-quiz {
+      background: var(--rose-soft);
+      color: #e11d48;
+      border: 1.5px solid rgba(244, 63, 94, 0.4);
+      width: 100%;
+      font-weight: 800;
+      padding: 13px 15px;
+    }
+    .btn-danger { background: var(--rose); color: #ffffff; }
+    .btn-mini { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--sky-dark);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Cards, Ícones & Badges */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .card-head-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .icon-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-badge.sky { background: var(--sky-soft); color: var(--sky-dark); }
+    .icon-badge.amber { background: var(--amber-soft); color: #b45309; }
+    .icon-badge.rose { background: var(--rose-soft); color: #e11d48; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .badge-sky { background: var(--sky-soft); color: var(--sky-dark); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald-dark); }
+    .badge-amber { background: var(--amber-soft); color: #b45309; }
+    .badge-rose { background: var(--rose-soft); color: #e11d48; }
+
+    /* Quiz */
+    #quizScreen {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+    }
+    .quiz-header {
+      padding: 18px 18px 12px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+    }
+    .quiz-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 900;
+      box-shadow: 0 6px 14px rgba(16, 185, 129, 0.28);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .brand-icon-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-main); }
+    .brand-name span { color: var(--emerald); }
+    .step-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--emerald-dark);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .progress-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #0ea5e9);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    #quizBody { flex: 1; padding: 16px 18px 22px; display: flex; flex-direction: column; }
+    .quiz-title { font-size: 21px; font-weight: 800; line-height: 1.25; color: var(--text-main); margin-top: 2px; }
+    .quiz-subtitle { font-size: 13px; color: var(--text-sub); margin-top: 5px; line-height: 1.4; }
+    .quiz-options { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; }
+    .option-btn {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 13px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: var(--shadow-sm);
+    }
+    .option-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .option-btn.selected { background: var(--emerald-soft); border-color: var(--emerald); }
+    .option-btn.sky.selected { background: var(--sky-soft); border-color: var(--sky); }
+    .option-label { font-size: 14px; font-weight: 700; display: block; }
+    .option-desc { font-size: 11px; color: var(--text-sub); margin-top: 2px; display: block; }
+    .option-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid var(--border-strong);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .option-check.square { border-radius: 7px; }
+    .option-btn.selected .option-check { border-color: var(--emerald); background: var(--emerald); }
+    .option-btn.sky.selected .option-check { border-color: var(--sky); background: var(--sky); }
+
+    .chip-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .chip-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .chip-btn {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 11px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .chip-btn.selected { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-dark); }
+    .chip-btn.sky.selected { background: var(--sky-soft); border-color: var(--sky); color: var(--sky-dark); }
+
+    .quiz-footer { margin-top: auto; padding-top: 18px; display: flex; gap: 10px; }
+
+    /* Formulários */
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-group { margin-top: 12px; }
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .form-input, .form-select {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px var(--emerald-soft); }
+    .form-error {
+      margin-top: 10px;
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #be123c;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Comparativos Peso */
+    .ideal-box {
+      margin-top: 12px;
+      background: #ffffff;
+      border: 1.5px solid rgba(16, 185, 129, 0.4);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .ideal-kicker { font-size: 11px; font-weight: 800; color: var(--emerald-dark); text-transform: uppercase; }
+    .ideal-big { font-size: 28px; font-weight: 900; color: var(--text-main); margin-top: 4px; }
+    .ideal-sub { font-size: 12px; color: var(--text-sub); margin-top: 4px; line-height: 1.4; }
+    .compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .compare-cell {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .compare-cell.ideal { border-color: rgba(16, 185, 129, 0.45); background: var(--emerald-soft); }
+    .compare-cell.target { border-color: rgba(14, 165, 233, 0.45); background: var(--sky-soft); }
+    .compare-label { font-size: 10px; color: var(--text-sub); font-weight: 700; text-transform: uppercase; }
+    .compare-val { font-size: 15px; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+
+    /* Avatar */
+    .avatar-btn {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      border: 2px solid var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      overflow: hidden;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-lg { width: 76px; height: 76px; font-size: 24px; border-width: 2.5px; }
+    .avatar-edit-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: var(--emerald);
+      color: #ffffff;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffffff;
+    }
+    .avatar-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .avatar-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    /* Painel Principal */
+    #mainApp { display: flex; flex-direction: column; height: 100%; width: 100%; }
+    .app-header {
+      padding: 13px 16px 11px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .header-date { font-size: 11px; color: var(--text-sub); margin-top: 1px; text-transform: capitalize; }
+    .header-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--emerald-dark);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #mainContent { flex: 1; padding: 14px 14px 86px; }
+    .stack { display: flex; flex-direction: column; gap: 13px; }
+    .greeting-title { font-size: 19px; font-weight: 800; color: var(--text-main); }
+    .greeting-title span { color: var(--emerald-dark); }
+    .greeting-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; display: inline-flex; align-items: center; gap: 5px; }
+    .section-kicker { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--emerald-dark); }
+    .card-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .card-desc { font-size: 12px; color: var(--text-sub); margin-top: 3px; line-height: 1.4; }
+
+    .bar-track { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill-emerald { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 999px; transition: width 0.35s ease; }
+    .bar-fill-water { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8, #10b981); border-radius: 999px; transition: width 0.35s ease; }
+
+    .water-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .hours-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; }
+    .hour-pill {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 3px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-sub);
+      font-family: inherit;
+    }
+    .hour-pill .hr-time { display: block; font-size: 11px; font-weight: 700; color: var(--text-main); }
+    .hour-pill .hr-status { display: block; font-size: 9px; margin-top: 2px; font-weight: 700; color: var(--text-muted); }
+    .hour-pill.checked { background: var(--sky-soft); border-color: var(--sky); }
+    .hour-pill.checked .hr-time, .hour-pill.checked .hr-status { color: var(--sky-dark); }
+
+    /* Gráfico SVG */
+    .chart-wrapper {
+      width: 100%;
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px 6px;
+      overflow-x: auto;
+    }
+    .weight-chart-svg { width: 100%; height: auto; display: block; }
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+      padding: 0 4px;
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--emerald); }
+    .legend-dash { width: 14px; height: 0; border-top: 2px dashed var(--sky); }
+    .legend-dash-ideal { width: 14px; height: 0; border-top: 2px dashed var(--amber); }
+
+    .weight-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .weight-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .weight-val { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .weight-delta { font-size: 12px; font-weight: 700; margin-left: 8px; }
+    .weight-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .icon-btn-del {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pref-chip {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Planos & Receitas Clicáveis */
+    .plan-item {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-top: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .plan-item-body { flex: 1; min-width: 0; }
+    .plan-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .plan-item-title { font-size: 12px; font-weight: 800; color: var(--emerald-dark); }
+    .plan-item-title.sky { color: var(--sky-dark); }
+    .plan-item-meta { font-size: 10px; color: var(--text-muted); font-weight: 700; }
+    .plan-item-desc { font-size: 12px; color: var(--text-sub); margin-top: 3px; line-height: 1.4; }
+    .plan-item-clickable { cursor: pointer; transition: border-color 0.15s ease; }
+    .plan-item-clickable:hover { border-color: var(--emerald); }
+    .plan-item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-strong);
+    }
+    .plan-chosen-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--emerald-dark);
+      background: var(--emerald-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      max-width: 68%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .plan-cta { font-size: 11px; font-weight: 800; color: var(--sky-dark); margin-left: auto; white-space: nowrap; }
+
+    /* Bottom-Sheet de Receitas */
+    .recipe-backdrop { align-items: flex-end; padding: 0; }
+    .recipe-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      max-height: 88dvh;
+      background: #ffffff;
+      border-radius: 26px 26px 0 0;
+      border-top: 2px solid var(--emerald);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
+      animation: fadeUp 0.22s ease-out forwards;
+    }
+    .recipe-sheet-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .recipe-sheet-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .recipe-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .recipe-tab-btn {
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      border-radius: 11px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .recipe-tab-btn.active { background: var(--emerald); border-color: var(--emerald); color: #ffffff; }
+    .recipe-sheet-body { padding: 14px 16px 18px; overflow-y: auto; flex: 1; }
+    .recipe-art-box {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      margin-bottom: 12px;
+      position: relative;
+      aspect-ratio: 16 / 9;
+    }
+    .recipe-art-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .recipe-art-box svg { width: 100%; height: 100%; display: block; }
+    .photo-fallback-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      backdrop-filter: blur(2px);
+      pointer-events: none;
+    }
+    .workout-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .workout-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .workout-thumb svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .workout-fallback-dot {
+      position: absolute;
+      bottom: 3px;
+      right: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 8px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .activity-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-top: 10px;
+    }
+    .activity-photo-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      aspect-ratio: 16 / 10;
+    }
+    .activity-photo-card.featured {
+      grid-column: span 2;
+      aspect-ratio: 16 / 8;
+    }
+    .activity-photo-card img,
+    .activity-photo-card svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .activity-photo-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 16px 8px 6px;
+      background: linear-gradient(transparent, rgba(15, 23, 42, 0.82));
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+    .recipe-meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; margin-bottom: 12px; }
+    .recipe-section-title { font-size: 12px; font-weight: 800; color: var(--text-main); text-transform: uppercase; margin: 12px 0 6px; }
+    .recipe-list { padding-left: 18px; font-size: 13px; color: var(--text-sub); line-height: 1.55; }
+    .recipe-list li { margin-bottom: 4px; }
+    .recipe-sheet-footer { padding: 12px 16px 16px; border-top: 1px solid var(--border); background: #ffffff; flex-shrink: 0; }
+
+    /* Switches & Notificações */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .switch {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: none;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+    }
+    .switch.on { background: var(--emerald); }
+    .switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s ease;
+    }
+    .switch.on .switch-thumb { transform: translateX(20px); }
+
+    .notif-status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+    }
+    .notif-status-box.ok { background: var(--emerald-soft); border-color: rgba(16, 185, 129, 0.4); color: var(--emerald-dark); }
+    .notif-status-box.warn { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.4); color: #b45309; }
+
+    /* Barra Inferior Fixa */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px 8px;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      border-radius: 14px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .nav-btn.active { color: var(--emerald-dark); background: var(--emerald-soft); }
+    .nav-btn.active svg { stroke: var(--emerald-dark); }
+
+    .disclaimer { font-size: 11px; color: var(--text-muted); text-align: center; line-height: 1.4; padding: 4px 8px 6px; }
+  </style>
+</head>
+<body>
+
+  <input id="avatarFileInput" type="file" accept="image/*" class="hidden" onchange="handleAvatarFileChange(event)" />
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-frame">
+    <div id="toastContainer"></div>
+
+    <!-- Modal Comemorativo -->
+    <div id="celebrationModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('celebrationModal')">
+      <div class="modal-card">
+        <div id="celebrationEmoji" class="modal-emoji">🎉</div>
+        <div id="celebrationTitle" class="modal-title">Parabéns!</div>
+        <div id="celebrationText" class="modal-text">Você atingiu sua meta!</div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" onclick="closeModal('celebrationModal')">Continuar focado!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Compartilhamento (Fallback WhatsApp + Copiar) -->
+    <div id="shareModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('shareModal')">
+      <div class="modal-card sky">
+        <div class="modal-emoji">📲</div>
+        <div class="modal-title">Compartilhar GaFit &amp; Metas</div>
+        <div class="modal-text">Envie suas metas direto no WhatsApp ou copie o texto abaixo.</div>
+        <div id="sharePreviewText" class="share-preview"></div>
+        <div class="modal-actions">
+          <a id="whatsappShareLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" onclick="closeModal('shareModal')">Abrir no WhatsApp</a>
+          <button type="button" class="btn btn-share" onclick="copyShareText()">Copiar mensagem</button>
+          <button type="button" class="btn btn-secondary" style="font-size:12px;padding:9px;" onclick="closeModal('shareModal')">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Confirmação (Refazer Quiz) -->
+    <div id="confirmModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('confirmModal')">
+      <div class="modal-card rose">
+        <div class="modal-emoji">🔄</div>
+        <div class="modal-title">Refazer Quiz?</div>
+        <div class="modal-text">Sua foto será mantida e você voltará para a Etapa 1 de 9 para editar suas respostas.</div>
+        <div class="modal-actions-row">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('confirmModal')">Cancelar</button>
+          <button type="button" class="btn btn-danger" onclick="confirmRestartQuiz()">Refazer Quiz</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal / Bottom-Sheet de Receitas -->
+    <div id="recipeModal" class="modal-backdrop recipe-backdrop hidden" onclick="if(event.target===this) closeModal('recipeModal')">
+      <div class="recipe-sheet" role="dialog" aria-modal="true" aria-labelledby="recipeModalTitle">
+        <div class="recipe-sheet-header">
+          <div>
+            <div id="recipeModalKicker" class="section-kicker">Sugestões da Refeição</div>
+            <div id="recipeModalTitle" class="card-title" style="font-size:17px;">Receitas</div>
+          </div>
+          <button type="button" class="recipe-sheet-close" onclick="closeModal('recipeModal')" aria-label="Fechar receitas">✕</button>
+        </div>
+        <div id="recipeTabs" class="recipe-tabs"></div>
+        <div id="recipeSheetBody" class="recipe-sheet-body"></div>
+        <div class="recipe-sheet-footer">
+          <button id="chooseRecipeBtn" type="button" class="btn btn-primary" onclick="chooseActiveRecipe()">Escolher esta receita</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ OBRIGATÓRIO (9 ETAPAS) -->
+    <section id="quizScreen" aria-label="Quiz Inicial GaFit">
+      <div class="quiz-header">
+        <div class="quiz-brand-row">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <div class="brand-name">Ga<span>Fit</span></div>
+          </div>
+          <div id="quizStepBadge" class="step-badge">Etapa 1 de 9</div>
+        </div>
+        <div class="progress-track">
+          <div id="quizProgressFill" class="progress-fill" style="width: 11.1%"></div>
+        </div>
+      </div>
+      <div id="quizBody" class="scroll-area"></div>
+    </section>
+
+    <!-- PAINEL PRINCIPAL (4 ABAS) -->
+    <div id="mainApp" class="hidden">
+      <header class="app-header">
+        <div class="brand">
+          <div id="headerBrandIcon" class="brand-icon" onclick="triggerAvatarPicker('profile')" title="Alterar foto" style="cursor:pointer;">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">Ga<span>Fit</span></div>
+            <div id="headerDate" class="header-date"></div>
+          </div>
+        </div>
+        <button type="button" class="header-pill" onclick="switchTab('settings')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="headerWeighText">Pesagem</span>
+        </button>
+      </header>
+
+      <main id="mainContent" class="scroll-area"></main>
+
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Início</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="weight" onclick="switchTab('weight')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          <span>Peso</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Perfil</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Lembretes</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. Ícones SVG Inline (Estilo Lucide / Feather)
+       ===================================================================== */
+    var ICONS = {
+      droplet: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+      cup: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>',
+      bottle: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="3" rx="1"/><path d="M7 9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3Z"/></svg>',
+      target: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+      trendDown: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>',
+      trendUp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+      walk: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg>',
+      dumbbell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>',
+      homeWork: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 15l2 2 4-4"/></svg>',
+      trophy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+      sunrise: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>',
+      utensils: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+      apple: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>',
+      moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+      scale: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><line x1="12" y1="10" x2="14" y2="8"/></svg>',
+      share: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
+      activity: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+      bell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+      volume: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+      refresh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+      trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+      edit: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+      plus: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      sparkles: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10.8l-6.1 1.9L12 18.5l-1.9-5.8L4 10.8l6.1-2L12 3z"/></svg>',
+      clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      checkCircle: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+      x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+    };
+
+    /* =====================================================================
+       2. Estado & Persistência Segura ('gafit_v14_state')
+       ===================================================================== */
+    var STORAGE_KEY = 'gafit_v14_state';
+    var currentTab = 'home';
+    var toastTimer = null;
+    var quizStep = 0;
+    var quizDraft = null;
+    var shareMessageCache = '';
+    var avatarPickContext = 'profile';
+    var openModalsStack = [];
+    var activeRecipeMealId = null;
+    var activeRecipeIndex = 0;
+    var notifPermissionStatus = 'unknown';
+
+    function getTodayKey() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatDateTimeBR(isoStr) {
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() +
+        ' às ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function formatShortDate(isoStr) {
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function fmtKg(val) {
+      var n = Number(val);
+      return isNaN(n) ? '0,0' : n.toFixed(1).replace('.', ',');
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function createEmptyState() {
+      var today = getTodayKey();
+      var waterLogs = {};
+      waterLogs[today] = { checkedHours: {}, manualMl: 0, celebrated: false };
+      return {
+        quizCompleted: false,
+        profile: {
+          name: '', avatarDataUrl: '', goal: 'emagrecer', age: '', sex: 'M',
+          heightCm: '', startWeightKg: '', targetWeightKg: ''
+        },
+        prefs: { foods: [], restrictions: [], waterHabit: '', activityLevel: '', workoutType: '' },
+        weights: [],
+        waterLogs: waterLogs,
+        selectedRecipes: {},
+        targetCelebratedWeight: null,
+        reminders: {
+          soundEnabled: true, weighEnabled: true, weighIntervalDays: 7,
+          weighTime: '07:30', waterEnabled: true, waterStartHour: 8, waterEndHour: 22
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createEmptyState();
+        var parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return createEmptyState();
+        var base = createEmptyState();
+        return {
+          quizCompleted: Boolean(parsed.quizCompleted),
+          profile: Object.assign({}, base.profile, parsed.profile || {}),
+          prefs: Object.assign({}, base.prefs, parsed.prefs || {}),
+          weights: Array.isArray(parsed.weights) ? parsed.weights : [],
+          waterLogs: (parsed.waterLogs && typeof parsed.waterLogs === 'object') ? parsed.waterLogs : base.waterLogs,
+          selectedRecipes: (parsed.selectedRecipes && typeof parsed.selectedRecipes === 'object') ? parsed.selectedRecipes : {},
+          targetCelebratedWeight: parsed.targetCelebratedWeight || null,
+          reminders: Object.assign({}, base.reminders, parsed.reminders || {})
+        };
+      } catch (e) {
+        return createEmptyState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    var state = loadState();
+
+    function ensureTodayWater() {
+      var k = getTodayKey();
+      if (!state.waterLogs || typeof state.waterLogs !== 'object') state.waterLogs = {};
+      if (!state.waterLogs[k]) state.waterLogs[k] = { checkedHours: {}, manualMl: 0, celebrated: false };
+      if (!state.waterLogs[k].checkedHours) state.waterLogs[k].checkedHours = {};
+      return state.waterLogs[k];
+    }
+
+    /* =====================================================================
+       3. Cálculos, Rótulos & Helpers
+       ===================================================================== */
+    function calculateIMC(weightKg, heightCm) {
+      var w = Number(weightKg), h = Number(heightCm) / 100;
+      if (!w || !h || h <= 0) return { value: 0, label: '--', cls: 'badge-sky' };
+      var v = w / (h * h);
+      if (v < 18.5) return { value: v, label: 'Abaixo do peso', cls: 'badge-sky' };
+      if (v < 25) return { value: v, label: 'Peso normal', cls: 'badge-emerald' };
+      if (v < 30) return { value: v, label: 'Sobrepeso', cls: 'badge-amber' };
+      return { value: v, label: 'Obesidade', cls: 'badge-rose' };
+    }
+
+    function calculateIdealWeight(heightCm) {
+      var h = Number(heightCm) / 100;
+      if (!h || h < 1) return null;
+      return {
+        min: 18.5 * h * h,
+        ideal: 22.0 * h * h,
+        max: 24.9 * h * h
+      };
+    }
+
+    function getLatestWeight() {
+      if (state.weights && state.weights.length > 0) {
+        var sorted = state.weights.slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+        return Number(sorted[0].weight) || Number(state.profile.startWeightKg) || 70;
+      }
+      return Number(state.profile.startWeightKg) || 70;
+    }
+
+    function getWaterGoalMl() {
+      return Math.max(1500, Math.round(getLatestWeight() * 35));
+    }
+
+    function getConsumedWaterMl() {
+      var today = ensureTodayWater();
+      var checkedCount = Object.keys(today.checkedHours || {}).length;
+      return (checkedCount * 250) + (Number(today.manualMl) || 0);
+    }
+
+    function getGoalLabel(g) {
+      if (g === 'emagrecer') return 'Emagrecer com saúde';
+      if (g === 'ganhar') return 'Ganhar massa muscular';
+      return 'Manter peso';
+    }
+
+    function getGoalIcon(g) {
+      if (g === 'emagrecer') return ICONS.trendDown;
+      if (g === 'ganhar') return ICONS.trendUp;
+      return ICONS.target;
+    }
+
+    function getActivityLabel(a) {
+      if (a === 'intenso') return 'Intenso (5x+/sem)';
+      if (a === 'moderado') return 'Moderado (3-4x/sem)';
+      if (a === 'leve') return 'Leve (1-2x/sem)';
+      return 'Sedentário';
+    }
+
+    function getWorkoutLabel(t) {
+      if (t === 'academia') return 'Academia';
+      if (t === 'casa') return 'Em casa';
+      if (t === 'esportes') return 'Esportes';
+      return 'Caminhada / Corrida';
+    }
+
+    /* =====================================================================
+       4. Avatar Personalizado (Redimensionado para 160x160 JPEG)
+       ===================================================================== */
+    function renderAvatarContent(dataUrl, name) {
+      if (dataUrl) return '<img src="' + escapeHtml(dataUrl) + '" alt="Foto de perfil" />';
+      var initials = (name && name.trim()) ? name.trim().charAt(0).toUpperCase() : 'G';
+      return '<span>' + escapeHtml(initials) + '</span>';
+    }
+
+    function updateHeaderBrandIcon() {
+      var el = document.getElementById('headerBrandIcon');
+      if (!el) return;
+      if (state.profile.avatarDataUrl) {
+        el.innerHTML = '<img class="brand-icon-img" src="' + escapeHtml(state.profile.avatarDataUrl) + '" alt="GaFit" />';
+      } else {
+        el.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+      }
+    }
+
+    function triggerAvatarPicker(context) {
+      avatarPickContext = context || 'profile';
+      var input = document.getElementById('avatarFileInput');
+      if (input) { input.value = ''; input.click(); }
+    }
+
+    function handleAvatarFileChange(event) {
+      try {
+        var file = event.target.files && event.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          var img = new Image();
+          img.onload = function () {
+            var canvas = document.createElement('canvas');
+            canvas.width = 160;
+            canvas.height = 160;
+            var ctx = canvas.getContext('2d');
+            var side = Math.min(img.width, img.height);
+            var sx = (img.width - side) / 2;
+            var sy = (img.height - side) / 2;
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, 160, 160);
+            var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            if (avatarPickContext === 'quiz' && quizDraft) {
+              quizDraft.profile.avatarDataUrl = dataUrl;
+              renderQuizStep();
+            } else {
+              state.profile.avatarDataUrl = dataUrl;
+              saveState();
+              updateHeaderBrandIcon();
+              renderCurrentTab();
+            }
+            showToast('Foto atualizada!', 'Seu ícone personalizado foi salvo.');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      } catch (err) {
+        showToast('Erro na foto', 'Não foi possível carregar esta imagem.', 'amber');
+      }
+    }
+
+    function removeAvatar(context) {
+      if (context === 'quiz' && quizDraft) {
+        quizDraft.profile.avatarDataUrl = '';
+        renderQuizStep();
+      } else {
+        state.profile.avatarDataUrl = '';
+        saveState();
+        updateHeaderBrandIcon();
+        renderCurrentTab();
+      }
+    }
+
+    /* =====================================================================
+       5. Modais, Toasts & Tratamento Seguro do Botão Voltar
+       ===================================================================== */
+    function pushNavGuard() {
+      try { window.history.pushState({ gafit: true }, ''); } catch (e) {}
+    }
+
+    function openModal(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      if (openModalsStack.indexOf(id) === -1) openModalsStack.push(id);
+      pushNavGuard();
+    }
+
+    function closeModal(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+      openModalsStack = openModalsStack.filter(function (m) { return m !== id; });
+    }
+
+    window.addEventListener('popstate', function () {
+      if (openModalsStack.length > 0) {
+        var topId = openModalsStack.pop();
+        var el = document.getElementById(topId);
+        if (el) el.classList.add('hidden');
+        pushNavGuard();
+        return;
+      }
+      if (!state.quizCompleted) {
+        if (quizStep > 0) {
+          quizStep--;
+          renderQuizStep();
+        }
+        pushNavGuard();
+        return;
+      }
+      if (currentTab !== 'home') {
+        currentTab = 'home';
+        updateNavButtons();
+        renderCurrentTab();
+        pushNavGuard();
+      }
+    });
+
+    function showToast(title, body, variant) {
+      var c = document.getElementById('toastContainer');
+      if (!c) return;
+      var cls = variant === 'sky' ? ' sky' : (variant === 'amber' ? ' amber' : '');
+      var icon = variant === 'sky' ? ICONS.droplet : (variant === 'amber' ? ICONS.sparkles : ICONS.bell);
+      c.innerHTML =
+        '<div class="toast' + cls + '">' +
+          '<div class="toast-icon">' + icon + '</div>' +
+          '<div class="toast-content"><div class="toast-title">' + escapeHtml(title) + '</div><div class="toast-body">' + escapeHtml(body) + '</div></div>' +
+          '<button type="button" class="toast-close" onclick="this.parentElement.remove()">' + ICONS.x + '</button>' +
+        '</div>';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { if (c) c.innerHTML = ''; }, 4200);
+    }
+
+    function triggerNotification(title, body, variant, withSound) {
+      if (withSound) playNotificationSound();
+      showToast(title, body, variant || 'emerald');
+    }
+
+    /* =====================================================================
+       6. Notificações Nativas (@capacitor/local-notifications)
+       ===================================================================== */
+    function getCapacitorLocalNotifications() {
+      try {
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+          return window.Capacitor.Plugins.LocalNotifications;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function checkInitialNotificationStatus() {
+      try {
+        var ln = getCapacitorLocalNotifications();
+        if (ln && ln.checkPermissions) {
+          ln.checkPermissions().then(function (res) {
+            notifPermissionStatus = (res && res.display) ? res.display : 'prompt';
+            if (notifPermissionStatus === 'granted') scheduleAllNativeNotifications();
+          }).catch(function () {});
+        } else if ('Notification' in window) {
+          notifPermissionStatus = Notification.permission;
+        } else {
+          notifPermissionStatus = 'unsupported';
+        }
+      } catch (e) {}
+    }
+
+    function requestAppNotificationPermission(showFeedback) {
+      try {
+        var ln = getCapacitorLocalNotifications();
+        if (ln && ln.requestPermissions) {
+          ln.requestPermissions().then(function (res) {
+            notifPermissionStatus = (res && res.display === 'granted') ? 'granted' : 'denied';
+            if (showFeedback) {
+              if (notifPermissionStatus === 'granted') {
+                playSuccessSound();
+                showToast('Notificações ativadas!', 'Alertas de água e pesagem liberados no celular.');
+              } else {
+                showToast('Permissão negada', 'Ative nas configurações do Android.', 'amber');
+              }
+            }
+            scheduleAllNativeNotifications();
+            if (currentTab === 'settings') renderCurrentTab();
+          }).catch(function () {});
+          return;
+        }
+        if ('Notification' in window) {
+          Notification.requestPermission().then(function (perm) {
+            notifPermissionStatus = perm;
+            if (showFeedback) {
+              showToast(perm === 'granted' ? 'Notificações ativadas!' : 'Permissão não concedida', perm === 'granted' ? 'Alertas liberados no navegador.' : 'Você ainda verá os alertas dentro do app.', perm === 'granted' ? 'emerald' : 'amber');
+            }
+            if (currentTab === 'settings') renderCurrentTab();
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    function scheduleAllNativeNotifications() {
+      try {
+        var ln = getCapacitorLocalNotifications();
+        if (!ln || !ln.schedule) return;
+        ln.checkPermissions().then(function (check) {
+          if (!check || check.display !== 'granted') return;
+          var r = state.reminders || {};
+          var notifications = [];
+          if (r.waterEnabled) {
+            var startH = Math.max(0, Math.min(22, Number(r.waterStartHour) || 8));
+            var endH = Math.max(startH, Math.min(23, Number(r.waterEndHour) || 22));
+            for (var h = startH; h <= endH; h++) {
+              notifications.push({
+                id: 100 + h,
+                title: 'GaFit • Hora da Água!',
+                body: 'Beba 250 ml agora e faça seu check-in das ' + String(h).padStart(2, '0') + 'h.',
+                schedule: { on: { hour: h, minute: 0 }, allowWhileIdle: true }
+              });
+            }
+          }
+          if (r.weighEnabled) {
+            var tp = String(r.weighTime || '07:30').split(':');
+            var days = Math.max(1, Number(r.weighIntervalDays) || 7);
+            var nextDate = new Date();
+            nextDate.setDate(nextDate.getDate() + days);
+            nextDate.setHours(Number(tp[0]) || 7, Number(tp[1]) || 30, 0, 0);
+            notifications.push({
+              id: 200,
+              title: 'GaFit • Dia de Pesagem!',
+              body: 'Registre seu peso para atualizar seu gráfico de evolução.',
+              schedule: { at: nextDate, allowWhileIdle: true }
+            });
+          }
+          if (notifications.length > 0) ln.schedule({ notifications: notifications });
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    /* =====================================================================
+       7. Web Audio API & Confetes Canvas 2D
+       ===================================================================== */
+    var audioCtx = null;
+    function getAudioContext() {
+      try {
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+        return audioCtx;
+      } catch (e) { return null; }
+    }
+
+    function playTone(freq, offset, dur, type, peak) {
+      if (!state || !state.reminders || !state.reminders.soundEnabled) return;
+      var ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        var now = ctx.currentTime + offset;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak || 0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.03);
+      } catch (e) {}
+    }
+
+    function playDropSound() { playTone(520, 0, 0.09, 'sine', 0.11); playTone(760, 0.04, 0.11, 'sine', 0.09); }
+    function playSuccessSound() { playTone(523.25, 0, 0.16, 'sine', 0.12); playTone(659.25, 0.09, 0.24, 'triangle', 0.10); }
+    function playNotificationSound() { playTone(659.25, 0, 0.18, 'sine', 0.16); playTone(880, 0.16, 0.28, 'triangle', 0.14); }
+    function playCelebrationSound() {
+      var notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+      for (var i = 0; i < notes.length; i++) playTone(notes[i], i * 0.09, 0.36, 'sine', 0.14);
+    }
+
+    var confettiParticles = [];
+    var confettiAnimId = null;
+    function launchConfetti(durationMs) {
+      var canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#8b5cf6'];
+      for (var i = 0; i < 120; i++) {
+        confettiParticles.push({
+          x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * 0.3,
+          w: 7 + Math.random() * 7, h: 5 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 4.2, vy: 2.5 + Math.random() * 4.2,
+          rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)], alpha: 1
+        });
+      }
+      var start = Date.now(), maxD = durationMs || 3500;
+      function anim() {
+        var el = Date.now() - start;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = confettiParticles.length - 1; i >= 0; i--) {
+          var p = confettiParticles[i];
+          p.x += p.vx; p.y += p.vy; p.rot += p.vRot; p.vy += 0.04;
+          if (el > maxD - 900) p.alpha = Math.max(0, p.alpha - 0.03);
+          if (p.y > canvas.height + 25 || p.alpha <= 0) { confettiParticles.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+        }
+        if (confettiParticles.length > 0 && el < maxD + 1000) confettiAnimId = requestAnimationFrame(anim);
+        else { ctx.clearRect(0, 0, canvas.width, canvas.height); confettiAnimId = null; }
+      }
+      if (!confettiAnimId) confettiAnimId = requestAnimationFrame(anim);
+    }
+
+    function checkWaterCelebration() {
+      var today = ensureTodayWater();
+      if (!today.celebrated && getConsumedWaterMl() >= getWaterGoalMl()) {
+        today.celebrated = true;
+        saveState();
+        playCelebrationSound();
+        launchConfetti(3800);
+        document.getElementById('celebrationEmoji').textContent = '💧';
+        document.getElementById('celebrationTitle').textContent = 'Meta de Água Batida!';
+        document.getElementById('celebrationText').textContent = 'Você atingiu 100% da sua hidratação de hoje!';
+        openModal('celebrationModal');
+      }
+    }
+
+    function checkTargetWeightCelebration(newWeight) {
+      var target = Number(state.profile.targetWeightKg);
+      if (!target) return false;
+      if (Math.abs(newWeight - target) <= 0.15 && state.targetCelebratedWeight !== newWeight) {
+        state.targetCelebratedWeight = newWeight;
+        saveState();
+        playCelebrationSound();
+        launchConfetti(4200);
+        document.getElementById('celebrationEmoji').textContent = '🏆';
+        document.getElementById('celebrationTitle').textContent = 'Peso Alvo Atingido!';
+        document.getElementById('celebrationText').textContent = 'Parabéns! Você chegou em ' + fmtKg(newWeight) + ' kg!';
+        openModal('celebrationModal');
+        return true;
+      }
+      return false;
+    }
+
+    /* =====================================================================
+       8. Compartilhamento Nativo (navigator.share + fallback WhatsApp/Copiar)
+       ===================================================================== */
+    function buildShareMessage() {
+      var w = getLatestWeight();
+      var imc = calculateIMC(w, state.profile.heightCm);
+      var goalL = (getWaterGoalMl() / 1000).toFixed(2).replace('.', ',');
+      return 'Estou usando o GaFit para cuidar da saúde!\n' +
+        '• Peso atual: ' + fmtKg(w) + ' kg\n' +
+        '• Peso alvo: ' + fmtKg(state.profile.targetWeightKg) + ' kg\n' +
+        '• IMC: ' + fmtKg(imc.value) + ' (' + imc.label + ')\n' +
+        '• Meta diária de água: ' + goalL + ' L\n' +
+        'Bora treinar e se hidratar também!';
+    }
+
+    function openShareModal() {
+      shareMessageCache = buildShareMessage();
+      if (navigator.share) {
+        navigator.share({ title: 'GaFit • Minhas Metas', text: shareMessageCache }).catch(function () {
+          showShareFallbackModal();
+        });
+      } else {
+        showShareFallbackModal();
+      }
+    }
+
+    function showShareFallbackModal() {
+      document.getElementById('sharePreviewText').textContent = shareMessageCache;
+      document.getElementById('whatsappShareLink').href = 'https://wa.me/?text=' + encodeURIComponent(shareMessageCache);
+      openModal('shareModal');
+    }
+
+    function copyShareText() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = shareMessageCache;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copiado!', 'Cole onde quiser para compartilhar.');
+        closeModal('shareModal');
+      } catch (e) {
+        showToast('Aviso', 'Copie o texto manualmente.', 'amber');
+      }
+    }
+
+    /* =====================================================================
+       9. Gráfico de Evolução de Peso (SVG Responsivo)
+       ===================================================================== */
+    function renderWeightChartSvg() {
+      var list = (state.weights || []).slice().sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+      if (list.length === 0) {
+        return '<p class="card-desc" style="text-align:center;padding:18px 0;">Registre pelo menos um peso para ver o gráfico.</p>';
+      }
+      var targetW = Number(state.profile.targetWeightKg) || 0;
+      var idealObj = calculateIdealWeight(state.profile.heightCm);
+      var idealW = idealObj ? idealObj.ideal : 0;
+
+      var allVals = list.map(function (i) { return Number(i.weight); });
+      if (targetW > 0) allVals.push(targetW);
+      if (idealW > 0) allVals.push(idealW);
+      var minV = Math.min.apply(null, allVals) - 1.5;
+      var maxV = Math.max.apply(null, allVals) + 1.5;
+      if (maxV <= minV) maxV = minV + 2;
+
+      var W = 340, H = 175, padL = 34, padR = 16, padT = 18, padB = 28;
+      var innerW = W - padL - padR, innerH = H - padT - padB;
+      var getY = function (v) { return padT + innerH - ((v - minV) / (maxV - minV)) * innerH; };
+      var getX = function (i) { return list.length === 1 ? padL + innerW / 2 : padL + (i / (list.length - 1)) * innerW; };
+
+      var pts = list.map(function (item, idx) {
+        return { x: getX(idx), y: getY(Number(item.weight)), w: Number(item.weight), d: formatShortDate(item.date) };
+      });
+      var poly = pts.map(function (p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+      var area = 'M ' + pts[0].x.toFixed(1) + ' ' + (padT + innerH) + ' L ' + pts.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' L ') + ' L ' + pts[pts.length - 1].x.toFixed(1) + ' ' + (padT + innerH) + ' Z';
+
+      var targetLine = targetW > 0 ? '<line x1="' + padL + '" y1="' + getY(targetW).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + getY(targetW).toFixed(1) + '" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="4 3"/>' : '';
+      var idealLine = idealW > 0 ? '<line x1="' + padL + '" y1="' + getY(idealW).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + getY(idealW).toFixed(1) + '" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>' : '';
+
+      var dots = pts.map(function (p) {
+        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="#10b981" stroke="#ffffff" stroke-width="2"/>' +
+          '<text x="' + p.x.toFixed(1) + '" y="' + (p.y - 9).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">' + fmtKg(p.w) + '</text>' +
+          '<text x="' + p.x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="9" fill="#64748b">' + p.d + '</text>';
+      }).join('');
+
+      return '<div class="chart-wrapper">' +
+        '<svg class="weight-chart-svg" viewBox="0 0 ' + W + ' ' + H + '">' +
+          '<defs><linearGradient id="wGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/></linearGradient></defs>' +
+          '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + innerH) + '" stroke="#e2e8f0" stroke-width="1"/>' +
+          '<line x1="' + padL + '" y1="' + (padT + innerH) + '" x2="' + (W - padR) + '" y2="' + (padT + innerH) + '" stroke="#e2e8f0" stroke-width="1"/>' +
+          '<text x="' + (padL - 4) + '" y="' + (padT + 4) + '" text-anchor="end" font-size="9" fill="#64748b">' + Math.round(maxV) + '</text>' +
+          '<text x="' + (padL - 4) + '" y="' + (padT + innerH) + '" text-anchor="end" font-size="9" fill="#64748b">' + Math.round(minV) + '</text>' +
+          targetLine + idealLine +
+          '<path d="' + area + '" fill="url(#wGrad)"/>' +
+          (pts.length > 1 ? '<polyline points="' + poly + '" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' : '') +
+          dots +
+        '</svg>' +
+        '<div class="chart-legend">' +
+          '<span class="legend-item"><span class="legend-dot"></span>Peso</span>' +
+          '<span class="legend-item"><span class="legend-dash"></span>Alvo (' + fmtKg(targetW) + ')</span>' +
+          (idealW > 0 ? '<span class="legend-item"><span class="legend-dash-ideal"></span>Ideal (' + fmtKg(idealW) + ')</span>' : '') +
+        '</div></div>';
+    }
+
+    /* =====================================================================
+       10. Receitas (3 por refeição) com Fotos Locais & Fallback SVG Offline
+       ===================================================================== */
+    function getRecipeSvgArt(artType) {
+      if (artType === 'eggs') {
+        return '<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="140" fill="#fef3c7"/><circle cx="160" cy="72" r="56" fill="#fff" stroke="#e2e8f0" stroke-width="5"/><ellipse cx="145" cy="72" rx="30" ry="20" fill="#fde047"/><ellipse cx="176" cy="68" rx="26" ry="18" fill="#facc15"/><circle cx="148" cy="64" r="3" fill="#16a34a"/><circle cx="170" cy="74" r="3" fill="#16a34a"/><rect x="74" y="42" width="22" height="58" rx="8" fill="#d97706" transform="rotate(-14 74 42)"/><circle cx="242" cy="86" r="14" fill="#ef4444"/></svg>';
+      }
+      if (artType === 'bowl') {
+        return '<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="140" fill="#e0f2fe"/><path d="M88 68 C88 118 232 118 232 68 Z" fill="#fff" stroke="#cbd5e1" stroke-width="4"/><ellipse cx="160" cy="68" rx="72" ry="18" fill="#fef9c3"/><circle cx="132" cy="64" r="12" fill="#f43f5e"/><circle cx="158" cy="60" r="13" fill="#f59e0b"/><circle cx="186" cy="65" r="11" fill="#10b981"/></svg>';
+      }
+      if (artType === 'chicken') {
+        return '<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="140" fill="#dcfce7"/><circle cx="160" cy="72" r="56" fill="#fff" stroke="#cbd5e1" stroke-width="5"/><ellipse cx="142" cy="70" rx="34" ry="22" fill="#d97706"/><circle cx="186" cy="62" r="12" fill="#16a34a"/><circle cx="196" cy="74" r="10" fill="#22c55e"/><circle cx="176" cy="84" r="9" fill="#f97316"/></svg>';
+      }
+      if (artType === 'soup') {
+        return '<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="140" fill="#fff7ed"/><path d="M88 64 C88 118 232 118 232 64 Z" fill="#334155"/><ellipse cx="160" cy="64" rx="70" ry="16" fill="#f97316"/><circle cx="146" cy="62" r="4" fill="#16a34a"/><circle cx="172" cy="65" r="4" fill="#fef08a"/></svg>';
+      }
+      return '<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="140" fill="#ecfdf5"/><path d="M84 68 C84 120 236 120 236 68 Z" fill="#0f172a"/><circle cx="126" cy="66" r="18" fill="#22c55e"/><circle cx="160" cy="58" r="22" fill="#10b981"/><circle cx="194" cy="66" r="18" fill="#4ade80"/><circle cx="142" cy="62" r="7" fill="#ef4444"/><circle cx="178" cy="64" r="7" fill="#facc15"/></svg>';
+    }
+
+    function getWorkoutSvgArt(imgKey) {
+      if (imgKey === 'academia') {
+        return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#e0f2fe"/><rect x="18" y="45" width="64" height="10" rx="5" fill="#0284c7"/><rect x="14" y="30" width="12" height="40" rx="4" fill="#0369a1"/><rect x="74" y="30" width="12" height="40" rx="4" fill="#0369a1"/></svg>';
+      }
+      if (imgKey === 'prancha') {
+        return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#fef3c7"/><rect x="12" y="68" width="76" height="8" rx="4" fill="#0f172a"/><line x1="22" y1="62" x2="72" y2="48" stroke="#d97706" stroke-width="10" stroke-linecap="round"/><circle cx="76" cy="40" r="8" fill="#d97706"/></svg>';
+      }
+      if (imgKey === 'ciclismo') {
+        return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#e0f2fe"/><circle cx="30" cy="64" r="14" fill="none" stroke="#0284c7" stroke-width="5"/><circle cx="70" cy="64" r="14" fill="none" stroke="#0284c7" stroke-width="5"/><polyline points="30,64 46,42 62,42 70,64" fill="none" stroke="#0369a1" stroke-width="4" stroke-linejoin="round"/></svg>';
+      }
+      if (imgKey === 'funcional') {
+        return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#dcfce7"/><path d="M12 68 Q28 40 44 62 T76 58 T92 48" fill="none" stroke="#059669" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="28" r="8" fill="#047857"/></svg>';
+      }
+      return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#dcfce7"/><circle cx="52" cy="24" r="8" fill="#059669"/><line x1="52" y1="34" x2="48" y2="58" stroke="#059669" stroke-width="7" stroke-linecap="round"/><line x1="48" y1="58" x2="36" y2="82" stroke="#059669" stroke-width="7" stroke-linecap="round"/><line x1="48" y1="58" x2="64" y2="80" stroke="#059669" stroke-width="7" stroke-linecap="round"/></svg>';
+    }
+
+    function handleRecipeImgError(imgEl, artType, fileLabel) {
+      var box = imgEl.parentElement;
+      if (!box) return;
+      box.innerHTML = getRecipeSvgArt(artType) + '<span class="photo-fallback-badge">SVG offline • ' + escapeHtml(fileLabel) + '</span>';
+    }
+
+    function handleWorkoutImgError(imgEl, imgKey) {
+      var box = imgEl.parentElement;
+      if (!box) return;
+      box.innerHTML = getWorkoutSvgArt(imgKey) + '<span class="workout-fallback-dot" title="SVG offline">S</span>';
+    }
+
+    function handleActivityCardImgError(imgEl, imgKey, labelText) {
+      var box = imgEl.parentElement;
+      if (!box) return;
+      box.innerHTML = getWorkoutSvgArt(imgKey) + '<div class="activity-photo-overlay">' + escapeHtml(labelText) + '</div>';
+    }
+
+    function getAllActivityCards() {
+      return [
+        { img: 'img/caminhada.jpg', imgKey: 'caminhada', label: 'Caminhada / Corrida leve no parque' },
+        { img: 'img/academia.jpg', imgKey: 'academia', label: 'Musculação / Agachamento com halteres' },
+        { img: 'img/prancha.jpg', imgKey: 'prancha', label: 'Treino em casa / Prancha abdominal' },
+        { img: 'img/ciclismo.jpg', imgKey: 'ciclismo', label: 'Ciclismo ao ar livre' },
+        { img: 'img/funcional.jpg', imgKey: 'funcional', label: 'Treino funcional com cordas navais' }
+      ];
+    }
+
+    function renderActivityGalleryHtml() {
+      var items = getAllActivityCards();
+      return '<div class="activity-gallery-grid">' + items.map(function (item, idx) {
+        return '<div class="activity-photo-card' + (idx === 0 ? ' featured' : '') + '">' +
+          '<img src="' + escapeHtml(item.img) + '" alt="' + escapeHtml(item.label) + '" onerror="handleActivityCardImgError(this,\'' + escapeHtml(item.imgKey) + '\',\'' + escapeHtml(item.label) + '\')" />' +
+          '<div class="activity-photo-overlay">' + escapeHtml(item.label) + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    function getRecipesForMeal(mealId) {
+      if (mealId === 'cafe') {
+        return [
+          { id: 'cafe_1', img: 'img/cafe_1.jpg', art: 'eggs', name: 'Ovos mexidos com torradas e abacate', time: '8 min', kcal: '310 kcal', diff: 'Fácil', ingredients: ['2 ovos inteiros', '2 fatias de pão integral', '1/2 abacate fatiado', 'Tomate-cereja e ervas'], steps: ['Mexa os ovos em fogo baixo até ficarem cremosos.', 'Toste as fatias de pão integral.', 'Sirva com o abacate, tomate-cereja e ervas frescas.'] },
+          { id: 'cafe_2', img: 'img/cafe_2.jpg', art: 'bowl', name: 'Aveia com banana, mirtilos e mel', time: '7 min', kcal: '295 kcal', diff: 'Fácil', ingredients: ['4 col. (sopa) de aveia', '1 banana fatiada', '1 punhado de mirtilos', '1 col. (chá) de mel e chia'], steps: ['Aqueça a aveia com água ou leite até engrossar.', 'Decore com banana e mirtilos.', 'Finalize com mel e sementes de chia.'] },
+          { id: 'cafe_3', img: 'img/cafe_3.jpg', art: 'eggs', name: 'Torrada de abacate com ovo cozido', time: '10 min', kcal: '285 kcal', diff: 'Fácil', ingredients: ['1 fatia de pão integral tostado', '1/2 abacate amassado', '1 ovo cozido em rodelas', 'Sal, pimenta e brotos'], steps: ['Cozinhe o ovo por 8 minutos e fatie.', 'Amasse o abacate sobre a torrada.', 'Disponha as rodelas de ovo e tempere.'] }
+        ];
+      }
+      if (mealId === 'almoco') {
+        return [
+          { id: 'alm_1', img: 'img/almoco_1.jpg', art: 'chicken', name: 'Frango grelhado com arroz integral e legumes', time: '20 min', kcal: '420 kcal', diff: 'Fácil', ingredients: ['140 g de frango em filé', '3 col. (sopa) de arroz integral', 'Brócolis e cenoura no vapor', 'Salada verde e limão'], steps: ['Tempere e grelhe o frango por 4 min de cada lado.', 'Cozinhe o brócolis e a cenoura no vapor.', 'Sirva com arroz integral e salada verde.'] },
+          { id: 'alm_2', img: 'img/almoco_2.jpg', art: 'chicken', name: 'Salmão grelhado com batata-doce e aspargos', time: '25 min', kcal: '455 kcal', diff: 'Médio', ingredients: ['140 g de filé de salmão', '120 g de batata-doce em cubos', '1 maço pequeno de aspargos', 'Limão, azeite e ervas'], steps: ['Asse a batata-doce até dourar.', 'Grelhe o salmão com a pele para baixo.', 'Salteie os aspargos e sirva com limão.'] },
+          { id: 'alm_3', img: 'img/almoco_3.jpg', art: 'salad', name: 'Bowl de carne magra, quinoa e vegetais', time: '22 min', kcal: '435 kcal', diff: 'Médio', ingredients: ['130 g de carne magra em tiras', '1/2 xíc. de quinoa cozida', 'Brócolis, pimentão e tomate-cereja', 'Coentro e azeite'], steps: ['Grelhe a carne magra e fatie em tiras.', 'Monte a quinoa na tigela com os vegetais.', 'Finalize com coentro fresco e azeite.'] }
+        ];
+      }
+      if (mealId === 'lanche') {
+        return [
+          { id: 'lan_1', img: 'img/lanche_1.jpg', art: 'bowl', name: 'Iogurte grego com morango, mirtilo e granola', time: '4 min', kcal: '205 kcal', diff: 'Fácil', ingredients: ['1 pote de iogurte grego natural', 'Morangos e mirtilos', '2 col. (sopa) de granola', '1 col. (chá) de mel'], steps: ['Coloque o iogurte grego na tigela.', 'Acrescente os morangos fatiados e mirtilos.', 'Polvilhe a granola e finalize com mel.'] },
+          { id: 'lan_2', img: 'img/lanche_2.jpg', art: 'salad', name: 'Maçã fatiada com pasta de amendoim e amêndoas', time: '5 min', kcal: '215 kcal', diff: 'Fácil', ingredients: ['1 maçã vermelha fatiada', '1 col. (sopa) de pasta de amendoim', '8 a 10 amêndoas naturais'], steps: ['Lave e fatie a maçã.', 'Sirva com a pasta de amendoim ao lado.', 'Acompanhe com as amêndoas.'] },
+          { id: 'lan_3', img: 'img/lanche_3.jpg', art: 'salad', name: 'Biscoitos de arroz com ricota, pepino e tomate', time: '5 min', kcal: '185 kcal', diff: 'Fácil', ingredients: ['3 biscoitos de arroz integral', '2 col. (sopa) de ricota cremosa', 'Pepino e tomate-cereja fatiados', 'Manjericão e pimenta'], steps: ['Espalhe a ricota sobre os biscoitos.', 'Monte as rodelas de pepino e tomate.', 'Finalize com ervas e pimenta-do-reino.'] }
+        ];
+      }
+      return [
+        { id: 'jan_1', img: 'img/jantar_1.jpg', art: 'soup', name: 'Sopa cremosa de abóbora com sementes e coentro', time: '20 min', kcal: '260 kcal', diff: 'Fácil', ingredients: ['2 xíc. de abóbora cozida', '1 col. (sopa) de sementes de abóbora', 'Coentro fresco e azeite', 'Alho, sal e pimenta'], steps: ['Bata a abóbora cozida com alho até ficar cremosa.', 'Aqueça bem e ajuste o sal.', 'Sirva com sementes tostadas, azeite e coentro.'] },
+        { id: 'jan_2', img: 'img/jantar_2.jpg', art: 'chicken', name: 'Peixe branco grelhado com quinoa e legumes', time: '18 min', kcal: '310 kcal', diff: 'Fácil', ingredients: ['140 g de filé de peixe branco', '1/2 xíc. de quinoa cozida', 'Abobrinha e cenoura salteadas', 'Limão e salsinha'], steps: ['Grelhe o peixe branco com limão e ervas.', 'Salteie a abobrinha e cenoura rapidamente.', 'Sirva junto com a quinoa cozida.'] },
+        { id: 'jan_3', img: 'img/jantar_3.jpg', art: 'salad', name: 'Almôndegas de peru com couve-flor e salada', time: '25 min', kcal: '325 kcal', diff: 'Médio', ingredients: ['130 g de carne de peru moída', '1 xíc. de couve-flor assada', 'Folhas verdes, pepino e tomate', 'Salsinha e azeite'], steps: ['Tempere a carne de peru, molde e doure.', 'Asse a couve-flor até ficar levemente dourada.', 'Sirva com salada verde fresca.'] }
+      ];
+    }
+
+    function openRecipeModal(mealId, mealName) {
+      activeRecipeMealId = mealId;
+      var recipes = getRecipesForMeal(mealId);
+      var savedId = state.selectedRecipes && state.selectedRecipes[mealId];
+      var foundIdx = recipes.findIndex(function (r) { return r.id === savedId; });
+      activeRecipeIndex = foundIdx !== -1 ? foundIdx : 0;
+      document.getElementById('recipeModalKicker').textContent = mealName || 'Sugestões da Refeição';
+      document.getElementById('recipeModalTitle').textContent = 'Escolha 1 das 3 receitas';
+      renderRecipeModalContent();
+      openModal('recipeModal');
+    }
+
+    function selectRecipeTab(index) {
+      activeRecipeIndex = index;
+      renderRecipeModalContent();
+    }
+
+    function renderRecipeModalContent() {
+      var recipes = getRecipesForMeal(activeRecipeMealId);
+      var r = recipes[activeRecipeIndex] || recipes[0];
+      var savedId = state.selectedRecipes && state.selectedRecipes[activeRecipeMealId];
+      var isSaved = savedId === r.id;
+
+      document.getElementById('recipeTabs').innerHTML = recipes.map(function (item, idx) {
+        return '<button type="button" class="recipe-tab-btn' + (idx === activeRecipeIndex ? ' active' : '') + '" onclick="selectRecipeTab(' + idx + ')">Receita ' + (idx + 1) + '</button>';
+      }).join('');
+
+      document.getElementById('recipeSheetBody').innerHTML =
+        '<div class="recipe-art-box">' +
+          '<img src="' + escapeHtml(r.img) + '" alt="' + escapeHtml(r.name) + '" onerror="handleRecipeImgError(this,\'' + escapeHtml(r.art) + '\',\'' + escapeHtml(r.img) + '\')" />' +
+        '</div>' +
+        '<div class="card-title" style="font-size:17px;">' + escapeHtml(r.name) + '</div>' +
+        '<div class="recipe-meta-row">' +
+          '<span class="badge badge-sky">⏱ ' + escapeHtml(r.time) + '</span>' +
+          '<span class="badge badge-emerald">🔥 ' + escapeHtml(r.kcal) + '</span>' +
+          '<span class="badge badge-amber">📊 ' + escapeHtml(r.diff) + '</span>' +
+        '</div>' +
+        '<div class="recipe-section-title">Ingredientes</div>' +
+        '<ul class="recipe-list">' + r.ingredients.map(function (ing) { return '<li>' + escapeHtml(ing) + '</li>'; }).join('') + '</ul>' +
+        '<div class="recipe-section-title">Modo de Preparo</div>' +
+        '<ol class="recipe-list">' + r.steps.map(function (st) { return '<li>' + escapeHtml(st) + '</li>'; }).join('') + '</ol>';
+
+      var btn = document.getElementById('chooseRecipeBtn');
+      if (btn) btn.textContent = isSaved ? '✓ Receita escolhida (salvar novamente)' : 'Escolher esta receita';
+    }
+
+    function chooseActiveRecipe() {
+      var recipes = getRecipesForMeal(activeRecipeMealId);
+      var r = recipes[activeRecipeIndex];
+      if (!r) return;
+      if (!state.selectedRecipes || typeof state.selectedRecipes !== 'object') state.selectedRecipes = {};
+      state.selectedRecipes[activeRecipeMealId] = r.id;
+      saveState();
+      playSuccessSound();
+      closeModal('recipeModal');
+      renderCurrentTab();
+      showToast('Receita salva!', '"' + r.name + '" definida como sua favorita.');
+    }
+
+    function getSelectedRecipeName(mealId) {
+      var savedId = state.selectedRecipes && state.selectedRecipes[mealId];
+      if (!savedId) return '';
+      var recipes = getRecipesForMeal(mealId);
+      var found = recipes.find(function (r) { return r.id === savedId; });
+      return found ? found.name : '';
+    }
+
+    /* =====================================================================
+       11. Dieta & Treino Personalizados
+       ===================================================================== */
+    function generateDietPlan() {
+      var foods = state.prefs.foods || [];
+      var rest = state.prefs.restrictions || [];
+      var g = state.profile.goal;
+      var hasSalad = foods.indexOf('Salada verde') !== -1;
+      var hasVeg = foods.indexOf('Legumes') !== -1;
+      var hasRice = foods.indexOf('Arroz integral') !== -1;
+      var hasProt = foods.indexOf('Proteínas') !== -1;
+      var hasFruit = foods.indexOf('Frutas') !== -1;
+      var likesSweets = foods.indexOf('Doces / Besteiras') !== -1;
+      var noLactose = rest.indexOf('Lactose') !== -1;
+
+      var protein = hasProt ? 'frango grelhado, peixe ou ovos' : 'grão-de-bico ou tofu grelhado';
+      var carb = hasRice ? 'arroz integral' : 'batata-doce ou mandioca';
+      var side = (hasSalad && hasVeg) ? 'salada verde + legumes' : (hasSalad ? 'salada verde variada' : (hasVeg ? 'legumes no vapor' : 'temperos naturais'));
+      var snackExtra = likesSweets ? ' (ou chocolate 70%)' : '';
+
+      return [
+        { id: 'cafe', icon: ICONS.sunrise, color: 'amber', name: 'Café da manhã', meta: 'Energia', desc: (hasProt ? 'ovos mexidos' : (hasFruit ? 'frutas com aveia' : 'pão integral ou tapioca')) + (noLactose ? ' e bebida vegetal.' : ' e iogurte natural.') },
+        { id: 'almoco', icon: ICONS.utensils, color: '', name: 'Almoço', meta: 'Principal', desc: protein + ', ' + carb + ' e ' + side + '.' },
+        { id: 'lanche', icon: ICONS.apple, color: 'rose', name: 'Lanche da tarde', meta: 'Saciedade', desc: (hasFruit ? '1 fruta fresca + castanhas' : 'castanhas ou iogurte leve') + snackExtra + '.' },
+        { id: 'jantar', icon: ICONS.moon, color: 'sky', name: 'Jantar', meta: g === 'emagrecer' ? 'Leve' : 'Recuperação', desc: g === 'emagrecer' ? (protein + ' com ' + side + '.') : (protein + ' com ' + carb + ' e ' + side + '.') }
+      ];
+    }
+
+    function generateWorkoutPlan() {
+      var act = state.prefs.activityLevel;
+      var type = state.prefs.workoutType;
+      var freq = act === 'intenso' ? '5x/semana' : (act === 'moderado' ? '4x/semana' : '3x/semana');
+      if (type === 'academia') {
+        return { title: 'Musculação + Cardio (' + freq + ')', icon: ICONS.dumbbell, days: [
+          { img: 'img/academia.jpg', imgKey: 'academia', icon: ICONS.dumbbell, day: 'Treino A', meta: '40–50 min', desc: 'Superiores: peito, costas, ombros e braços.' },
+          { img: 'img/academia.jpg', imgKey: 'academia', icon: ICONS.dumbbell, day: 'Treino B', meta: '40–50 min', desc: 'Inferiores: pernas, glúteos e panturrilha.' },
+          { img: 'img/caminhada.jpg', imgKey: 'caminhada', icon: ICONS.activity, day: 'Treino C', meta: '30–40 min', desc: 'Cardio moderado + abdômen.' }
+        ]};
+      }
+      if (type === 'casa') {
+        return { title: 'Funcional em Casa (' + freq + ')', icon: ICONS.homeWork, days: [
+          { img: 'img/prancha.jpg', imgKey: 'prancha', icon: ICONS.homeWork, day: 'Dia 1', meta: '25–35 min', desc: 'Agachamento, flexão, afundo e prancha.' },
+          { img: 'img/prancha.jpg', imgKey: 'prancha', icon: ICONS.activity, day: 'Dia 2', meta: '20–30 min', desc: 'Mobilidade + abdômen e core.' },
+          { img: 'img/caminhada.jpg', imgKey: 'caminhada', icon: ICONS.walk, day: 'Dia 3', meta: '25–30 min', desc: 'Cardio leve e corrida estacionária.' }
+        ]};
+      }
+      if (type === 'esportes') {
+        return { title: 'Esportes (' + freq + ')', icon: ICONS.trophy, days: [
+          { img: 'img/caminhada.jpg', imgKey: 'caminhada', icon: ICONS.trophy, day: 'Dia 1', meta: '45–60 min', desc: 'Prática do seu esporte favorito.' },
+          { img: 'img/academia.jpg', imgKey: 'academia', icon: ICONS.dumbbell, day: 'Dia 2', meta: '25–35 min', desc: 'Fortalecimento e alongamento.' },
+          { img: 'img/caminhada.jpg', imgKey: 'caminhada', icon: ICONS.walk, day: 'Dia 3', meta: '40 min', desc: 'Aeróbico moderado.' }
+        ]};
+      }
+      return { title: 'Caminhada / Corrida (' + freq + ')', icon: ICONS.walk, days: [
+        { img: 'img/caminhada.jpg', imgKey: 'caminhada', icon: ICONS.walk, day: 'Dia 1', meta: '30–40 min', desc: 'Caminhada em ritmo constante.' },
+        { img: 'img/caminhada.jpg', imgKey: 'caminhada', icon: ICONS.activity, day: 'Dia 2', meta: '30 min', desc: 'Intervalado: 2 min firme + 1 min trote.' },
+        { img: 'img/prancha.jpg', imgKey: 'prancha', icon: ICONS.walk, day: 'Dia 3', meta: '40–50 min', desc: 'Fortalecimento leve + prancha.' }
+      ]};
+    }
+
+    /* =====================================================================
+       12. Quiz de Onboarding (9 Etapas)
+       ===================================================================== */
+    function openQuiz(preserveAvatar) {
+      quizStep = 0;
+      quizDraft = {
+        profile: {
+          name: preserveAvatar ? '' : (state.profile.name || ''),
+          avatarDataUrl: state.profile.avatarDataUrl || '',
+          goal: state.profile.goal || 'emagrecer',
+          age: state.profile.age || '',
+          sex: state.profile.sex || 'M',
+          heightCm: state.profile.heightCm || '',
+          startWeightKg: state.profile.startWeightKg || '',
+          targetWeightKg: state.profile.targetWeightKg || ''
+        },
+        prefs: {
+          foods: (state.prefs.foods || []).slice(),
+          restrictions: (state.prefs.restrictions || []).slice(),
+          waterHabit: state.prefs.waterHabit || '',
+          activityLevel: state.prefs.activityLevel || '',
+          workoutType: state.prefs.workoutType || ''
+        },
+        reminders: Object.assign({}, state.reminders)
+      };
+      document.getElementById('quizScreen').classList.remove('hidden');
+      document.getElementById('mainApp').classList.add('hidden');
+      renderQuizStep();
+    }
+
+    function renderQuizStep() {
+      var stepNum = quizStep + 1;
+      document.getElementById('quizStepBadge').textContent = 'Etapa ' + stepNum + ' de 9';
+      document.getElementById('quizProgressFill').style.width = ((stepNum / 9) * 100) + '%';
+
+      var p = quizDraft.profile, pr = quizDraft.prefs, rem = quizDraft.reminders;
+      var html = '';
+
+      if (quizStep === 0) {
+        html =
+          '<h1 class="quiz-title">Bem-vindo ao GaFit!</h1>' +
+          '<p class="quiz-subtitle">Digite seu nome e escolha uma foto sua para usar como ícone (opcional).</p>' +
+          '<div class="avatar-row">' +
+            '<button type="button" class="avatar-btn avatar-lg" onclick="triggerAvatarPicker(\'quiz\')">' +
+              renderAvatarContent(p.avatarDataUrl, p.name) +
+              '<span class="avatar-edit-badge">' + ICONS.plus + '</span>' +
+            '</button>' +
+            '<div>' +
+              '<div style="font-size:13px;font-weight:700;">Foto de perfil</div>' +
+              '<div class="card-desc">Recortada automaticamente (160×160)</div>' +
+              '<div class="avatar-actions">' +
+                '<button type="button" class="btn btn-emerald-soft btn-mini" onclick="triggerAvatarPicker(\'quiz\')">' + (p.avatarDataUrl ? 'Trocar foto' : 'Escolher foto') + '</button>' +
+                (p.avatarDataUrl ? '<button type="button" class="btn btn-secondary btn-mini" onclick="removeAvatar(\'quiz\')">Remover</button>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="form-group"><label class="form-label" for="qzName">Seu nome</label>' +
+          '<input id="qzName" class="form-input" type="text" placeholder="Ex: Gabriel" value="' + escapeHtml(p.name) + '" oninput="quizDraft.profile.name=this.value" /></div>';
+      } else if (quizStep === 1) {
+        var foodOpts = [
+          { l: 'Salada verde', i: ICONS.apple }, { l: 'Legumes', i: ICONS.utensils },
+          { l: 'Arroz integral', i: ICONS.utensils }, { l: 'Proteínas', i: ICONS.dumbbell },
+          { l: 'Frutas', i: ICONS.apple }, { l: 'Doces / Besteiras', i: ICONS.sparkles }
+        ];
+        html =
+          '<h1 class="quiz-title">Preferências alimentares</h1>' +
+          '<p class="quiz-subtitle">Selecione os alimentos que você gosta de comer:</p>' +
+          '<div class="quiz-options">' + foodOpts.map(function (f) {
+            var sel = pr.foods.indexOf(f.l) !== -1 ? ' selected' : '';
+            return '<button type="button" class="option-btn' + sel + '" onclick="toggleQuizMulti(\'foods\',\'' + f.l + '\')">' +
+              '<div class="option-left"><div class="icon-badge">' + f.i + '</div><span class="option-label">' + f.l + '</span></div>' +
+              '<div class="option-check square">' + (sel ? '✓' : '') + '</div></button>';
+          }).join('') + '</div>';
+      } else if (quizStep === 2) {
+        var waters = [
+          { v: 'menos1', l: 'Menos de 1L/dia', d: 'Costumo esquecer de beber água', i: ICONS.droplet },
+          { v: '1a15', l: '1L a 1,5L/dia', d: 'Alguns copos ao longo do dia', i: ICONS.cup },
+          { v: '15a2', l: '1,5L a 2L/dia', d: 'Bom hábito de hidratação', i: ICONS.bottle },
+          { v: 'mais2', l: 'Mais de 2L/dia', d: 'Hidratação frequente', i: ICONS.bottle }
+        ];
+        html =
+          '<h1 class="quiz-title">Consumo atual de água</h1>' +
+          '<p class="quiz-subtitle">Como está sua hidratação hoje?</p>' +
+          '<div class="quiz-options">' + waters.map(function (w) {
+            var sel = pr.waterHabit === w.v ? ' selected' : '';
+            return '<button type="button" class="option-btn sky' + sel + '" onclick="quizDraft.prefs.waterHabit=\'' + w.v + '\';renderQuizStep()">' +
+              '<div class="option-left"><div class="icon-badge sky">' + w.i + '</div><div><span class="option-label">' + w.l + '</span><span class="option-desc">' + w.d + '</span></div></div>' +
+              '<div class="option-check">' + (sel ? '✓' : '') + '</div></button>';
+          }).join('') + '</div>';
+      } else if (quizStep === 3) {
+        var acts = [
+          { v: 'sedentario', l: 'Sedentário' }, { v: 'leve', l: 'Leve (1-2x/sem)' },
+          { v: 'moderado', l: 'Moderado (3-4x/sem)' }, { v: 'intenso', l: 'Intenso (5x+/sem)' }
+        ];
+        var types = [
+          { v: 'caminhada', l: 'Caminhada', i: ICONS.walk }, { v: 'academia', l: 'Academia', i: ICONS.dumbbell },
+          { v: 'casa', l: 'Em casa', i: ICONS.homeWork }, { v: 'esportes', l: 'Esportes', i: ICONS.trophy }
+        ];
+        html =
+          '<h1 class="quiz-title">Atividade física</h1>' +
+          '<p class="quiz-subtitle">Escolha sua frequência e o tipo preferido.</p>' +
+          '<div class="form-group"><label class="form-label">Frequência</label><div class="chip-grid-2">' + acts.map(function (a) {
+            return '<button type="button" class="chip-btn' + (pr.activityLevel === a.v ? ' selected' : '') + '" onclick="quizDraft.prefs.activityLevel=\'' + a.v + '\';renderQuizStep()">' + a.l + '</button>';
+          }).join('') + '</div></div>' +
+          '<div class="form-group"><label class="form-label">Tipo preferido</label><div class="chip-grid-2">' + types.map(function (t) {
+            return '<button type="button" class="chip-btn sky' + (pr.workoutType === t.v ? ' selected' : '') + '" onclick="quizDraft.prefs.workoutType=\'' + t.v + '\';renderQuizStep()">' + t.i + '<span>' + t.l + '</span></button>';
+          }).join('') + '</div></div>';
+      } else if (quizStep === 4) {
+        var goals = [
+          { v: 'emagrecer', l: 'Emagrecer', d: 'Reduzir medidas com saúde', i: ICONS.trendDown, c: '' },
+          { v: 'manter', l: 'Manter peso', d: 'Equilíbrio e bem-estar', i: ICONS.target, c: 'sky' },
+          { v: 'ganhar', l: 'Ganhar massa', d: 'Força e definição', i: ICONS.trendUp, c: 'amber' }
+        ];
+        var restOpts = ['Nenhuma', 'Lactose', 'Glúten', 'Açúcar refinado', 'Carne vermelha'];
+        html =
+          '<h1 class="quiz-title">Objetivo e restrições</h1>' +
+          '<div class="form-group"><label class="form-label">Objetivo principal</label><div class="quiz-options" style="margin-top:6px;">' + goals.map(function (g) {
+            var sel = p.goal === g.v ? ' selected' : '';
+            return '<button type="button" class="option-btn' + sel + '" onclick="quizDraft.profile.goal=\'' + g.v + '\';renderQuizStep()">' +
+              '<div class="option-left"><div class="icon-badge ' + g.c + '">' + g.i + '</div><div><span class="option-label">' + g.l + '</span><span class="option-desc">' + g.d + '</span></div></div>' +
+              '<div class="option-check">' + (sel ? '✓' : '') + '</div></button>';
+          }).join('') + '</div></div>' +
+          '<div class="form-group"><label class="form-label">Restrições (opcional)</label><div class="chip-grid-2">' + restOpts.map(function (r) {
+            return '<button type="button" class="chip-btn sky' + (pr.restrictions.indexOf(r) !== -1 ? ' selected' : '') + '" onclick="toggleQuizRestriction(\'' + r + '\')">' + r + '</button>';
+          }).join('') + '</div></div>';
+      } else if (quizStep === 5) {
+        html =
+          '<h1 class="quiz-title">Idade, sexo e altura</h1>' +
+          '<p class="quiz-subtitle">Essenciais para calcular IMC e Peso Ideal.</p>' +
+          '<div class="form-grid-2">' +
+            '<div class="form-group"><label class="form-label" for="qzAge">Idade</label><input id="qzAge" class="form-input" type="number" min="10" max="120" placeholder="28" value="' + escapeHtml(p.age) + '" oninput="quizDraft.profile.age=this.value" /></div>' +
+            '<div class="form-group"><label class="form-label" for="qzSex">Sexo</label><select id="qzSex" class="form-select" onchange="quizDraft.profile.sex=this.value"><option value="M"' + (p.sex === 'M' ? ' selected' : '') + '>Masculino</option><option value="F"' + (p.sex === 'F' ? ' selected' : '') + '>Feminino</option></select></div>' +
+          '</div>' +
+          '<div class="form-group"><label class="form-label" for="qzHeight">Altura (cm)</label><input id="qzHeight" class="form-input" type="number" min="100" max="250" placeholder="175" value="' + escapeHtml(p.heightCm) + '" oninput="quizDraft.profile.heightCm=this.value" /></div>';
+      } else if (quizStep === 6) {
+        html =
+          '<h1 class="quiz-title">Seu peso atual</h1>' +
+          '<p class="quiz-subtitle">IMC e Peso Ideal calculados em tempo real.</p>' +
+          '<div class="form-group"><label class="form-label" for="qzWeight">Peso Atual (kg)</label><input id="qzWeight" class="form-input" type="number" step="0.1" min="20" max="350" placeholder="82.0" value="' + escapeHtml(p.startWeightKg) + '" oninput="quizDraft.profile.startWeightKg=this.value;updateLiveStep7()" /></div>' +
+          '<div id="liveStep7Box"></div>';
+      } else if (quizStep === 7) {
+        var idealSugg = calculateIdealWeight(p.heightCm);
+        if (!p.targetWeightKg && idealSugg) p.targetWeightKg = idealSugg.ideal.toFixed(1);
+        html =
+          '<h1 class="quiz-title">Qual peso você quer chegar?</h1>' +
+          '<p class="quiz-subtitle">Compare seu peso atual, o peso ideal e defina seu Peso Alvo.</p>' +
+          '<div class="form-group"><label class="form-label" for="qzTarget">Peso Alvo (kg)</label><input id="qzTarget" class="form-input" type="number" step="0.1" min="25" max="300" value="' + escapeHtml(p.targetWeightKg) + '" oninput="quizDraft.profile.targetWeightKg=this.value;updateTargetCompare()" /></div>' +
+          '<div id="qzTargetCompare"></div>';
+      } else if (quizStep === 8) {
+        html =
+          '<h1 class="quiz-title">Lembrete de Pesagem</h1>' +
+          '<p class="quiz-subtitle">De quanto em quanto tempo devemos te avisar?</p>' +
+          '<div class="form-group"><label class="form-label">Intervalo (dias)</label><div class="chip-grid-5">' + [1, 3, 7, 15, 30].map(function (d) {
+            return '<button type="button" class="chip-btn' + (Number(rem.weighIntervalDays) === d ? ' selected' : '') + '" onclick="quizDraft.reminders.weighIntervalDays=' + d + ';renderQuizStep()">' + d + 'd</button>';
+          }).join('') + '</div></div>' +
+          '<div class="form-group"><label class="form-label" for="qzWeighTime">Horário</label><input id="qzWeighTime" class="form-input" type="time" value="' + escapeHtml(rem.weighTime || '07:30') + '" oninput="quizDraft.reminders.weighTime=this.value" /></div>' +
+          '<div class="card" style="margin-top:14px;"><div class="switch-row"><div><div class="card-title" style="font-size:14px;">Alertas com som</div><div class="card-desc">Toques nas notificações e confetes.</div></div>' +
+          '<button type="button" class="switch' + (rem.soundEnabled ? ' on' : '') + '" onclick="quizDraft.reminders.soundEnabled=!quizDraft.reminders.soundEnabled;renderQuizStep()"><span class="switch-thumb"></span></button></div></div>';
+      }
+
+      document.getElementById('quizBody').innerHTML =
+        '<div class="fade-up" style="display:flex;flex-direction:column;flex:1;">' + html +
+        '<div id="quizError" class="form-error hidden"></div>' +
+        '<div class="quiz-footer">' +
+          (quizStep > 0 ? '<button type="button" class="btn btn-secondary" onclick="prevQuizStep()">Voltar</button>' : '') +
+          (quizStep < 8 ? '<button type="button" class="btn btn-primary" onclick="nextQuizStep()">Próximo</button>' : '<button type="button" class="btn btn-primary" onclick="finishQuiz()">Finalizar e abrir GaFit</button>') +
+        '</div></div>';
+
+      if (quizStep === 6) updateLiveStep7();
+      if (quizStep === 7) updateTargetCompare();
+    }
+
+    function updateLiveStep7() {
+      var box = document.getElementById('liveStep7Box');
+      if (!box) return;
+      var w = Number(quizDraft.profile.startWeightKg), h = Number(quizDraft.profile.heightCm);
+      var idealObj = calculateIdealWeight(h);
+      var imcObj = (w >= 20 && h >= 100) ? calculateIMC(w, h) : null;
+      box.innerHTML =
+        '<div class="ideal-box"><div class="ideal-kicker">IMC em Tempo Real</div><div class="ideal-big">' + (imcObj ? fmtKg(imcObj.value) : '--') + '</div>' +
+        (imcObj ? '<div style="margin-top:6px;"><span class="badge ' + imcObj.cls + '">' + imcObj.label + '</span></div>' : '<div class="ideal-sub">Digite seu peso atual.</div>') + '</div>' +
+        '<div class="ideal-box" style="border-color:rgba(14,165,233,0.4);"><div class="ideal-kicker" style="color:var(--sky-dark);">Faixa de Peso Ideal</div><div class="ideal-big">' + (idealObj ? fmtKg(idealObj.ideal) : '--') + ' kg</div>' +
+        '<div class="ideal-sub">Entre <strong>' + (idealObj ? fmtKg(idealObj.min) : '--') + ' kg</strong> e <strong>' + (idealObj ? fmtKg(idealObj.max) : '--') + ' kg</strong></div></div>';
+    }
+
+    function updateTargetCompare() {
+      var box = document.getElementById('qzTargetCompare');
+      if (!box) return;
+      var atual = Number(quizDraft.profile.startWeightKg) || 0, alvo = Number(quizDraft.profile.targetWeightKg) || 0;
+      var ideal = calculateIdealWeight(quizDraft.profile.heightCm);
+      box.innerHTML = '<div class="compare-grid">' +
+        '<div class="compare-cell"><div class="compare-label">Atual</div><div class="compare-val">' + fmtKg(atual) + ' kg</div></div>' +
+        '<div class="compare-cell ideal"><div class="compare-label">Ideal</div><div class="compare-val">' + (ideal ? fmtKg(ideal.ideal) : '--') + ' kg</div></div>' +
+        '<div class="compare-cell target"><div class="compare-label">Alvo</div><div class="compare-val">' + (alvo ? fmtKg(alvo) : '--') + ' kg</div></div></div>';
+    }
+
+    function toggleQuizMulti(field, val) {
+      var arr = quizDraft.prefs[field], i = arr.indexOf(val);
+      if (i !== -1) arr.splice(i, 1); else arr.push(val);
+      renderQuizStep();
+    }
+
+    function toggleQuizRestriction(val) {
+      var arr = quizDraft.prefs.restrictions;
+      if (val === 'Nenhuma') quizDraft.prefs.restrictions = ['Nenhuma'];
+      else {
+        var nIdx = arr.indexOf('Nenhuma'); if (nIdx !== -1) arr.splice(nIdx, 1);
+        var idx = arr.indexOf(val); if (idx !== -1) arr.splice(idx, 1); else arr.push(val);
+      }
+      renderQuizStep();
+    }
+
+    function showQuizError(msg) {
+      var el = document.getElementById('quizError');
+      if (!el) return;
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    function prevQuizStep() { if (quizStep > 0) { quizStep--; renderQuizStep(); } }
+
+    function nextQuizStep() {
+      var p = quizDraft.profile, pr = quizDraft.prefs;
+      if (quizStep === 0 && (!p.name || !p.name.trim())) return showQuizError('Digite seu nome para continuar.');
+      if (quizStep === 1 && pr.foods.length === 0) return showQuizError('Selecione pelo menos uma preferência alimentar.');
+      if (quizStep === 2 && !pr.waterHabit) return showQuizError('Informe seu consumo atual de água.');
+      if (quizStep === 3 && (!pr.activityLevel || !pr.workoutType)) return showQuizError('Selecione a frequência e o tipo de atividade.');
+      if (quizStep === 5) {
+        var age = Number(p.age), h = Number(p.heightCm);
+        if (!age || age < 10 || age > 120 || !h || h < 100 || h > 250) return showQuizError('Preencha idade (10–120) e altura (100–250 cm) válidas.');
+      }
+      if (quizStep === 6) {
+        var w = Number(p.startWeightKg);
+        if (!w || w < 20 || w > 350) return showQuizError('Informe um peso atual válido.');
+      }
+      if (quizStep === 7) {
+        var t = Number(p.targetWeightKg);
+        if (!t || t < 25 || t > 300) return showQuizError('Informe um Peso Alvo válido.');
+      }
+      quizStep++; pushNavGuard(); renderQuizStep();
+    }
+
+    function finishQuiz() {
+      state.profile = {
+        name: quizDraft.profile.name.trim(), avatarDataUrl: quizDraft.profile.avatarDataUrl || '',
+        goal: quizDraft.profile.goal, age: Number(quizDraft.profile.age), sex: quizDraft.profile.sex,
+        heightCm: Number(quizDraft.profile.heightCm), startWeightKg: Number(quizDraft.profile.startWeightKg),
+        targetWeightKg: Number(quizDraft.profile.targetWeightKg)
+      };
+      state.prefs = {
+        foods: quizDraft.prefs.foods.slice(),
+        restrictions: quizDraft.prefs.restrictions.length ? quizDraft.prefs.restrictions.slice() : ['Nenhuma'],
+        waterHabit: quizDraft.prefs.waterHabit, activityLevel: quizDraft.prefs.activityLevel, workoutType: quizDraft.prefs.workoutType
+      };
+      state.reminders = Object.assign({}, state.reminders, quizDraft.reminders);
+      state.quizCompleted = true;
+      state.targetCelebratedWeight = null;
+      if (!state.weights || state.weights.length === 0) {
+        state.weights = [{ id: 'w_' + Date.now(), weight: state.profile.startWeightKg, date: new Date().toISOString() }];
+      }
+      saveState(); playSuccessSound(); openMainApp();
+      showToast('Tudo pronto, ' + state.profile.name + '!', 'Suas metas, dieta e lembretes foram salvos.');
+      setTimeout(function () { requestAppNotificationPermission(false); }, 600);
+    }
+
+    function confirmRestartQuiz() {
+      closeModal('confirmModal');
+      state.quizCompleted = false;
+      saveState();
+      openQuiz(false);
+    }
+
+    /* =====================================================================
+       13. Painel Principal (4 Abas)
+       ===================================================================== */
+    function openMainApp() {
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      currentTab = 'home'; updateHeader(); updateNavButtons(); renderCurrentTab();
+    }
+
+    function updateHeader() {
+      document.getElementById('headerDate').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+      document.getElementById('headerWeighText').textContent = state.reminders.weighEnabled ? ('Pesar: ' + state.reminders.weighIntervalDays + 'd') : 'Lembrete off';
+      updateHeaderBrandIcon();
+    }
+
+    function updateNavButtons() {
+      var btns = document.querySelectorAll('.nav-btn');
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i].getAttribute('data-tab') === currentTab) btns[i].classList.add('active');
+        else btns[i].classList.remove('active');
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab; pushNavGuard(); updateHeader(); updateNavButtons(); renderCurrentTab();
+      document.getElementById('mainContent').scrollTop = 0;
+    }
+
+    function renderCurrentTab() {
+      var mc = document.getElementById('mainContent');
+      if (currentTab === 'home') mc.innerHTML = renderHomeTab();
+      else if (currentTab === 'weight') mc.innerHTML = renderWeightTab();
+      else if (currentTab === 'profile') mc.innerHTML = renderProfileTab();
+      else if (currentTab === 'settings') mc.innerHTML = renderSettingsTab();
+    }
+
+    function renderHomeTab() {
+      var currentW = getLatestWeight(), startW = Number(state.profile.startWeightKg) || currentW, targetW = Number(state.profile.targetWeightKg) || currentW;
+      var idealObj = calculateIdealWeight(state.profile.heightCm), imc = calculateIMC(currentW, state.profile.heightCm);
+      var totalDiff = Math.abs(startW - targetW), pctWeight = 100;
+      if (totalDiff > 0.05) pctWeight = Math.max(0, Math.min(100, Math.round(((targetW < startW ? (startW - currentW) : (currentW - startW)) / totalDiff) * 100)));
+
+      var goalMl = getWaterGoalMl(), consumedMl = getConsumedWaterMl(), waterPct = Math.min(100, Math.round((consumedMl / goalMl) * 100));
+      var todayWater = ensureTodayWater();
+      var startH = Math.max(0, Math.min(22, Number(state.reminders.waterStartHour) || 8));
+      var endH = Math.max(startH, Math.min(23, Number(state.reminders.waterEndHour) || 22));
+      var hoursHtml = '';
+      for (var h = startH; h <= endH; h++) {
+        var chk = Boolean(todayWater.checkedHours[h]);
+        hoursHtml += '<button type="button" class="hour-pill' + (chk ? ' checked' : '') + '" onclick="toggleWaterHour(' + h + ')"><span class="hr-time">' + String(h).padStart(2, '0') + 'h</span><span class="hr-status">' + (chk ? '✓ 250ml' : 'Check') + '</span></button>';
+      }
+      var dietSummary = generateDietPlan();
+      var workoutSummary = generateWorkoutPlan();
+
+      return '<div class="stack fade-up">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
+            '<button type="button" class="avatar-btn" onclick="triggerAvatarPicker(\'profile\')">' + renderAvatarContent(state.profile.avatarDataUrl, state.profile.name) + '<span class="avatar-edit-badge">' + ICONS.edit + '</span></button>' +
+            '<div style="min-width:0;"><h2 class="greeting-title">Olá, <span>' + escapeHtml(state.profile.name) + '</span></h2><p class="greeting-sub">' + getGoalIcon(state.profile.goal) + ' ' + escapeHtml(getGoalLabel(state.profile.goal)) + '</p></div>' +
+          '</div>' +
+          '<span class="badge ' + imc.cls + '" style="flex-shrink:0;">IMC ' + fmtKg(imc.value) + '</span>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="card-head"><div class="card-head-left"><div class="icon-badge">' + ICONS.utensils + '</div><div><div class="section-kicker">Alimentação do Dia</div><div class="card-title">Receitas clicáveis (3 opções cada)</div></div></div></div>' +
+          dietSummary.map(function (m) {
+            var chosen = getSelectedRecipeName(m.id);
+            return '<div class="plan-item plan-item-clickable" role="button" tabindex="0" onclick="openRecipeModal(\'' + m.id + '\',\'' + escapeHtml(m.name) + '\')">' +
+              '<div class="icon-badge ' + m.color + '">' + m.icon + '</div><div class="plan-item-body"><div class="plan-item-head"><span class="plan-item-title">' + escapeHtml(m.name) + '</span><span class="plan-item-meta">' + escapeHtml(m.meta) + '</span></div>' +
+              '<div class="plan-item-desc">' + escapeHtml(m.desc) + '</div><div class="plan-item-footer">' + (chosen ? '<span class="plan-chosen-badge">✓ ' + escapeHtml(chosen) + '</span>' : '') + '<span class="plan-cta">Ver 3 receitas ›</span></div></div></div>';
+          }).join('') +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="card-head"><div class="card-head-left"><div class="icon-badge sky">' + workoutSummary.icon + '</div><div><div class="section-kicker" style="color:var(--sky-dark);">Atividade Física</div><div class="card-title">' + escapeHtml(workoutSummary.title) + '</div></div></div>' +
+          '<button type="button" class="link-btn" onclick="switchTab(\'profile\')">Ver tudo</button></div>' +
+          workoutSummary.days.slice(0, 2).map(function (d) {
+            return '<div class="plan-item">' +
+              '<div class="workout-thumb"><img src="' + escapeHtml(d.img) + '" alt="' + escapeHtml(d.day) + '" onerror="handleWorkoutImgError(this,\'' + escapeHtml(d.imgKey) + '\')" /></div>' +
+              '<div class="plan-item-body"><div class="plan-item-head"><span class="plan-item-title sky">' + escapeHtml(d.day) + '</span><span class="plan-item-meta">' + escapeHtml(d.meta) + '</span></div>' +
+              '<div class="plan-item-desc">' + escapeHtml(d.desc) + '</div></div></div>';
+          }).join('') +
+          renderActivityGalleryHtml() +
+        '</div>' +
+          '<div class="bar-track"><div class="bar-fill-emerald" style="width:' + pctWeight + '%"></div></div>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="card-head"><div class="card-head-left"><div class="icon-badge sky">' + ICONS.droplet + '</div><div><div class="section-kicker" style="color:var(--sky-dark);">Água Diária (35 ml/kg)</div><div class="card-title">' + (consumedMl / 1000).toFixed(2).replace('.', ',') + ' L de ' + (goalMl / 1000).toFixed(2).replace('.', ',') + ' L</div></div></div>' +
+          (todayWater.manualMl > 0 ? '<button type="button" class="link-btn" onclick="resetManualWater()">Zerar extra</button>' : '<span class="badge badge-sky">' + waterPct + '%</span>') + '</div>' +
+          '<div class="bar-track"><div class="bar-fill-water" style="width:' + waterPct + '%"></div></div>' +
+          '<div class="water-actions"><button type="button" class="btn btn-sky" onclick="addWaterManual(250)">' + ICONS.cup + ' +250 ml</button><button type="button" class="btn btn-emerald-soft" onclick="addWaterManual(500)">' + ICONS.bottle + ' +500 ml</button></div>' +
+          '<div class="card-desc" style="margin-top:12px;font-weight:700;color:var(--text-main);display:flex;align-items:center;gap:6px;">' + ICONS.clock + ' Check-in (' + String(startH).padStart(2, '0') + 'h às ' + String(endH).padStart(2, '0') + 'h)</div>' +
+          '<div class="hours-grid">' + hoursHtml + '</div>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="card-head"><div class="card-head-left"><div class="icon-badge sky">' + workoutSummary.icon + '</div><div><div class="section-kicker" style="color:var(--sky-dark);">Atividade Física</div><div class="card-title">' + escapeHtml(workoutSummary.title) + '</div></div></div>' +
+          '<button type="button" class="link-btn" onclick="switchTab(\'profile\')">Ver tudo</button></div>' +
+          workoutSummary.days.slice(0, 2).map(function (d) {
+            return '<div class="plan-item">' +
+              '<div class="workout-thumb"><img src="' + escapeHtml(d.img) + '" alt="' + escapeHtml(d.day) + '" onerror="handleWorkoutImgError(this,\'' + escapeHtml(d.imgKey) + '\')" /></div>' +
+              '<div class="plan-item-body"><div class="plan-item-head"><span class="plan-item-title sky">' + escapeHtml(d.day) + '</span><span class="plan-item-meta">' + escapeHtml(d.meta) + '</span></div>' +
+              '<div class="plan-item-desc">' + escapeHtml(d.desc) + '</div></div></div>';
+          }).join('') +
+        '</div>' +
+
+        '<button type="button" class="btn btn-share" onclick="openShareModal()">' + ICONS.share + ' Compartilhar GaFit &amp; Minhas Metas</button>' +
+      '</div>';
+    }
+
+    function addWaterManual(ml) { var t = ensureTodayWater(); t.manualMl = (Number(t.manualMl) || 0) + ml; saveState(); playDropSound(); renderCurrentTab(); checkWaterCelebration(); }
+    function resetManualWater() { var t = ensureTodayWater(); t.manualMl = 0; saveState(); renderCurrentTab(); }
+    function toggleWaterHour(hour) { var t = ensureTodayWater(); if (t.checkedHours[hour]) delete t.checkedHours[hour]; else { t.checkedHours[hour] = true; playDropSound(); } saveState(); renderCurrentTab(); checkWaterCelebration(); }
+
+    function renderWeightTab() {
+      var currentW = getLatestWeight(), targetW = Number(state.profile.targetWeightKg) || currentW, idealObj = calculateIdealWeight(state.profile.heightCm);
+      var diffTarget = Math.abs(currentW - targetW);
+      var statusText = diffTarget <= 0.1 ? 'Parabéns! Você atingiu seu Peso Alvo!' : ('Faltam ' + fmtKg(diffTarget) + ' kg para atingir ' + fmtKg(targetW) + ' kg.');
+      var sortedDesc = state.weights.slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+      var listHtml = sortedDesc.map(function (entry, idx) {
+        var deltaHtml = '';
+        if (idx < sortedDesc.length - 1) {
+          var diff = Number(entry.weight) - Number(sortedDesc[idx + 1].weight);
+          if (Math.abs(diff) >= 0.05) deltaHtml = '<span class="weight-delta" style="color:' + (diff < 0 ? '#059669' : '#d97706') + ';">' + (diff > 0 ? '+' : '') + fmtKg(diff) + ' kg</span>';
+        }
+        return '<div class="weight-row"><div><div class="weight-val">' + fmtKg(entry.weight) + ' kg' + deltaHtml + '</div><div class="weight-date">' + escapeHtml(formatDateTimeBR(entry.date)) + '</div></div>' +
+          '<button type="button" class="icon-btn-del" onclick="deleteWeight(\'' + escapeHtml(entry.id) + '\')">' + ICONS.trash + '</button></div>';
+      }).join('');
+
+      return '<div class="stack fade-up">' +
+        '<form class="card" onsubmit="addWeightEntry(event)">' +
+          '<div class="card-head"><div class="card-head-left"><div class="icon-badge">' + ICONS.scale + '</div><div><div class="section-kicker">Controle de Peso</div><div class="card-title">Registrar Novo Peso</div></div></div></div>' +
+          '<div class="compare-grid">' +
+            '<div class="compare-cell"><div class="compare-label">Atual</div><div class="compare-val">' + fmtKg(currentW) + ' kg</div></div>' +
+            '<div class="compare-cell ideal"><div class="compare-label">Ideal</div><div class="compare-val">' + (idealObj ? fmtKg(idealObj.ideal) : '--') + ' kg</div></div>' +
+            '<div class="compare-cell target"><div class="compare-label">Alvo</div><div class="compare-val">' + fmtKg(targetW) + ' kg</div></div>' +
+          '</div>' +
+          '<div class="card-desc" style="margin-top:8px;">' + statusText + '</div>' +
+          '<div class="form-group"><label class="form-label" for="newWeightInput">Peso (kg)</label><input id="newWeightInput" class="form-input" type="number" step="0.1" min="20" max="350" required value="' + currentW.toFixed(1) + '" /></div>' +
+          '<div style="margin-top:12px;"><button type="submit" class="btn btn-primary">' + ICONS.plus + ' Salvar Pesagem</button></div>' +
+        '</form>' +
+        '<div class="card"><div class="card-head"><div class="card-head-left"><div class="icon-badge sky">' + ICONS.trendUp + '</div><div><div class="section-kicker" style="color:var(--sky-dark);">Acompanhamento Visual</div><div class="card-title">Gráfico de Evolução de Peso</div></div></div></div>' + renderWeightChartSvg() + '</div>' +
+        '<div class="card"><div class="card-head"><div class="card-head-left"><div class="icon-badge">' + ICONS.clock + '</div><div class="card-title">Histórico</div></div><span class="badge badge-emerald">' + sortedDesc.length + ' reg.</span></div>' + (listHtml || '<p class="card-desc">Nenhum peso registrado.</p>') + '</div>' +
+      '</div>';
+    }
+
+    function addWeightEntry(e) {
+      e.preventDefault();
+      var val = parseFloat(document.getElementById('newWeightInput').value);
+      if (isNaN(val) || val < 20 || val > 350) return;
+      state.weights.push({ id: 'w_' + Date.now(), weight: val, date: new Date().toISOString() });
+      saveState(); renderCurrentTab();
+      if (!checkTargetWeightCelebration(val)) { playSuccessSound(); showToast('Peso registrado!', fmtKg(val) + ' kg salvos.'); }
+      scheduleAllNativeNotifications();
+    }
+
+    function deleteWeight(id) {
+      state.weights = state.weights.filter(function (i) { return i.id !== id; });
+      saveState(); renderCurrentTab();
+    }
+
+    function renderProfileTab() {
+      var w = getLatestWeight(), imc = calculateIMC(w, state.profile.heightCm), ideal = calculateIdealWeight(state.profile.heightCm);
+      var diet = generateDietPlan(), workout = generateWorkoutPlan();
+      return '<div class="stack fade-up">' +
+        '<div class="card"><div class="section-kicker">Seu Perfil</div>' +
+          '<div class="avatar-row">' +
+            '<button type="button" class="avatar-btn avatar-lg" onclick="triggerAvatarPicker(\'profile\')">' + renderAvatarContent(state.profile.avatarDataUrl, state.profile.name) + '<span class="avatar-edit-badge">' + ICONS.edit + '</span></button>' +
+            '<div style="min-width:0;"><div class="card-title" style="font-size:19px;">' + escapeHtml(state.profile.name) + '</div><div class="card-desc">' + state.profile.age + ' anos • ' + state.profile.heightCm + ' cm • ' + escapeHtml(getGoalLabel(state.profile.goal)) + '</div>' +
+            '<div class="avatar-actions"><button type="button" class="btn btn-emerald-soft btn-mini" onclick="triggerAvatarPicker(\'profile\')">' + (state.profile.avatarDataUrl ? 'Trocar foto' : 'Adicionar foto') + '</button>' +
+            (state.profile.avatarDataUrl ? '<button type="button" class="btn btn-secondary btn-mini" onclick="removeAvatar(\'profile\')">Remover</button>' : '') + '</div></div>' +
+          '</div>' +
+          '<div class="compare-grid"><div class="compare-cell"><div class="compare-label">IMC</div><div class="compare-val">' + fmtKg(imc.value) + '</div></div><div class="compare-cell ideal"><div class="compare-label">Ideal</div><div class="compare-val">' + (ideal ? fmtKg(ideal.ideal) : '--') + '</div></div><div class="compare-cell target"><div class="compare-label">Alvo</div><div class="compare-val">' + fmtKg(state.profile.targetWeightKg) + '</div></div></div>' +
+          '<div style="margin-top:10px;text-align:center;"><span class="badge ' + imc.cls + '">' + escapeHtml(imc.label) + '</span></div>' +
+        '</div>' +
+        '<div class="card"><div class="card-title">Preferências e Restrições</div><div class="chips-wrap">' +
+          (state.prefs.foods || []).map(function (f) { return '<span class="pref-chip">' + escapeHtml(f) + '</span>'; }).join('') +
+          (state.prefs.restrictions || ['Nenhuma']).map(function (r) { return '<span class="pref-chip" style="border-color:rgba(14,165,233,0.4);">Restrição: ' + escapeHtml(r) + '</span>'; }).join('') +
+        '</div></div>' +
+        '<div class="card"><div class="card-head"><div class="card-head-left"><div class="icon-badge">' + ICONS.utensils + '</div><div class="card-title">Dieta Personalizada</div></div></div>' +
+          diet.map(function (m) {
+            var chosen = getSelectedRecipeName(m.id);
+            return '<div class="plan-item plan-item-clickable" role="button" tabindex="0" onclick="openRecipeModal(\'' + m.id + '\',\'' + escapeHtml(m.name) + '\')">' +
+              '<div class="icon-badge ' + m.color + '">' + m.icon + '</div><div class="plan-item-body"><div class="plan-item-head"><span class="plan-item-title">' + escapeHtml(m.name) + '</span><span class="plan-item-meta">' + escapeHtml(m.meta) + '</span></div>' +
+              '<div class="plan-item-desc">' + escapeHtml(m.desc) + '</div><div class="plan-item-footer">' + (chosen ? '<span class="plan-chosen-badge">✓ ' + escapeHtml(chosen) + '</span>' : '') + '<span class="plan-cta">Ver 3 receitas ›</span></div></div></div>';
+          }).join('') +
+        '</div>' +
+        '<div class="card"><div class="card-head"><div class="card-head-left"><div class="icon-badge sky">' + workout.icon + '</div><div class="card-title">Atividades Físicas</div></div></div>' +
+          '<div class="card-desc">' + escapeHtml(getActivityLabel(state.prefs.activityLevel)) + ' • ' + escapeHtml(getWorkoutLabel(state.prefs.workoutType)) + '</div>' +
+          workout.days.map(function (d) {
+            return '<div class="plan-item">' +
+              '<div class="workout-thumb"><img src="' + escapeHtml(d.img) + '" alt="' + escapeHtml(d.day) + '" onerror="handleWorkoutImgError(this,\'' + escapeHtml(d.imgKey) + '\')" /></div>' +
+              '<div class="plan-item-body"><div class="plan-item-head"><span class="plan-item-title sky">' + escapeHtml(d.day) + '</span><span class="plan-item-meta">' + escapeHtml(d.meta) + '</span></div><div class="plan-item-desc">' + escapeHtml(d.desc) + '</div></div></div>';
+          }).join('') +
+          renderActivityGalleryHtml() +
+        '</div>' +
+        '<button type="button" class="btn btn-share" onclick="openShareModal()">' + ICONS.share + ' Compartilhar GaFit &amp; Minhas Metas</button>' +
+        '<button type="button" class="btn btn-redo-quiz" onclick="openModal(\'confirmModal\')">' + ICONS.refresh + ' Refazer Quiz</button>' +
+        '<p class="disclaimer">Recomendações educativas baseadas nas suas respostas. Não substitui nutricionista ou profissional de educação física.</p>' +
+      '</div>';
+    }
+
+    function renderSettingsTab() {
+      var r = state.reminders, nextDate = new Date();
+      nextDate.setDate(nextDate.getDate() + Number(r.weighIntervalDays || 7));
+      var nextStr = nextDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      var isCap = Boolean(getCapacitorLocalNotifications());
+      var statusCls = notifPermissionStatus === 'granted' ? 'ok' : (notifPermissionStatus === 'denied' ? 'warn' : '');
+      var statusText = notifPermissionStatus === 'granted' ? (isCap ? 'Notificações Android ATIVAS' : 'Notificações do navegador ATIVAS') : (notifPermissionStatus === 'denied' ? 'Permissão negada' : (isCap ? 'Toque para permitir no Android' : 'Modo navegador (fallback visual/sonoro)'));
+
+      var startOpts = '', endOpts = '';
+      for (var h = 5; h <= 12; h++) startOpts += '<option value="' + h + '"' + (Number(r.waterStartHour) === h ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>';
+      for (var e = 17; e <= 23; e++) endOpts += '<option value="' + e + '"' + (Number(r.waterEndHour) === e ? ' selected' : '') + '>' + String(e).padStart(2, '0') + ':00</option>';
+
+      return '<div class="stack fade-up">' +
+        '<div class="card"><div class="card-head"><div class="card-head-left"><div class="icon-badge">' + ICONS.bell + '</div><div><div class="card-title">Permissão de Notificações</div><div class="card-desc">Necessária para alertar água e pesagem no celular.</div></div></div></div>' +
+          '<div class="notif-status-box ' + statusCls + '"><span>' + statusText + '</span>' + (notifPermissionStatus === 'granted' ? ICONS.checkCircle : '<button type="button" class="btn btn-primary btn-mini" style="width:auto;" onclick="requestAppNotificationPermission(true)">Ativar</button>') + '</div></div>' +
+        '<div class="card"><div class="switch-row"><div class="card-head-left"><div class="icon-badge">' + ICONS.volume + '</div><div><div class="card-title">Som nas notificações e confetes</div><div class="card-desc">Web Audio API nativa (sem internet).</div></div></div><button type="button" class="switch' + (r.soundEnabled ? ' on' : '') + '" onclick="toggleReminder(\'soundEnabled\')"><span class="switch-thumb"></span></button></div></div>' +
+        '<div class="card"><div class="switch-row"><div class="card-head-left"><div class="icon-badge">' + ICONS.scale + '</div><div><div class="card-title">Lembrete de Pesagem</div><div class="card-desc">Próxima: <strong>' + nextStr + ' às ' + escapeHtml(r.weighTime || '07:30') + '</strong></div></div></div><button type="button" class="switch' + (r.weighEnabled ? ' on' : '') + '" onclick="toggleReminder(\'weighEnabled\')"><span class="switch-thumb"></span></button></div>' +
+          '<div class="form-grid-2"><div class="form-group"><label class="form-label">Intervalo</label><select class="form-select" onchange="state.reminders.weighIntervalDays=Number(this.value);saveState();updateHeader();scheduleAllNativeNotifications();renderCurrentTab()">' + [1, 3, 7, 15, 30].map(function (d) { return '<option value="' + d + '"' + (Number(r.weighIntervalDays) === d ? ' selected' : '') + '>A cada ' + d + ' dia(s)</option>'; }).join('') + '</select></div>' +
+          '<div class="form-group"><label class="form-label">Horário</label><input class="form-input" type="time" value="' + escapeHtml(r.weighTime || '07:30') + '" onchange="state.reminders.weighTime=this.value;saveState();scheduleAllNativeNotifications();renderCurrentTab()" /></div></div></div>' +
+        '<div class="card"><div class="switch-row"><div class="card-head-left"><div class="icon-badge sky">' + ICONS.droplet + '</div><div><div class="card-title">Lembrete de Água</div><div class="card-desc">Check-in hora em hora na tela Início.</div></div></div><button type="button" class="switch' + (r.waterEnabled ? ' on' : '') + '" onclick="toggleReminder(\'waterEnabled\')"><span class="switch-thumb"></span></button></div>' +
+          '<div class="form-grid-2"><div class="form-group"><label class="form-label">Início</label><select class="form-select" onchange="state.reminders.waterStartHour=Number(this.value);saveState();scheduleAllNativeNotifications();renderCurrentTab()">' + startOpts + '</select></div>' +
+          '<div class="form-group"><label class="form-label">Fim</label><select class="form-select" onchange="state.reminders.waterEndHour=Number(this.value);saveState();scheduleAllNativeNotifications();renderCurrentTab()">' + endOpts + '</select></div></div></div>' +
+        '<div class="card"><div class="card-head"><div class="card-head-left"><div class="icon-badge amber">' + ICONS.sparkles + '</div><div class="card-title">Testes Interativos</div></div></div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">' +
+            '<button type="button" class="btn btn-sky" style="width:100%;" onclick="triggerNotification(\'GaFit • Hora da Água!\', \'Beba 250 ml agora e faça seu check-in.\', \'sky\', true)">' + ICONS.droplet + ' Testar notificação de água</button>' +
+            '<button type="button" class="btn btn-emerald-soft" style="width:100%;" onclick="triggerNotification(\'GaFit • Hora de se pesar!\', \'Lembrete a cada ' + r.weighIntervalDays + ' dia(s).\', \'emerald\', true)">' + ICONS.bell + ' Testar notificação de pesagem</button>' +
+            '<button type="button" class="btn btn-amber-soft" onclick="playCelebrationSound();launchConfetti(3800);showToast(\'Confetes + Fanfarra!\', \'Assim comemoramos suas metas!\', \'amber\')">' + ICONS.sparkles + ' Testar confetes + som</button>' +
+          '</div></div>' +
+      '</div>';
+    }
+
+    function toggleReminder(key) {
+      state.reminders[key] = !state.reminders[key];
+      saveState(); updateHeader();
+      if (state.reminders[key] && (key === 'waterEnabled' || key === 'weighEnabled')) requestAppNotificationPermission(false);
+      else scheduleAllNativeNotifications();
+      renderCurrentTab();
+    }
+
+    /* =====================================================================
+       14. Inicialização Imediata & Segura
+       ===================================================================== */
+    function initGaFit() {
+      try {
+        pushNavGuard();
+        checkInitialNotificationStatus();
+        if (state.quizCompleted && state.profile && state.profile.name) openMainApp();
+        else openQuiz(false);
+      } catch (e) {
+        try { openQuiz(false); } catch (err) {}
+      }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initGaFit);
+    else initGaFit();
+  </script>
+</body>
+</html>

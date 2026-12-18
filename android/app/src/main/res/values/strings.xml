@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GaFit</string>
+    <string name="title_activity_main">GaFit</string>
+    <string name="package_name">br.com.gatech.gafit</string>
+    <string name="custom_url_scheme">br.com.gatech.gafit</string>
+</resources>
